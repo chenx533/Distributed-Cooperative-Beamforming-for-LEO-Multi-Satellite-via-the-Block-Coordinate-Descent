@@ -29,8 +29,8 @@ function W = parallelBCD(prm,h)
     % 
     t = 0;
     R0 = -0.1;
-    while (R-R0) > 0.1
-        R0 = R
+    while (R-R0) > 0.5
+        R0 = R;
 
         % 更新局部变量
         for c = 1:Nsat
@@ -91,12 +91,13 @@ function weight = init(prm,h)
 end
 
 function x = Lagrange(A,b,t)
+    A = sparse(A);
     p = 0;
     q = 2;
     c = (p + q)/2;
     interval = q - p;
-    I = eye(size(A));
-    while (interval > 1e-3)
+    I = sparse(eye(size(A)));
+    while (interval > 1e-2)
         x = (A'+c*I)\b;
         if norm(x)^2 > t
             p = c;

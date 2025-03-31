@@ -37,4 +37,6 @@ H = getDelayCSI(prm);                                 % 获取信道矩阵，维
 
 % FP-BCD分布式预编码
 %W = distribBF(prm,H);
+tic
 W = parallelBCD(prm,H);
+toc
