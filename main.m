@@ -25,18 +25,22 @@ prm.lambda = prm.lightSpeed/prm.carrierFrequency;     % 计算波长
 prm.nTimeSamples = 1;                                 % 时间样本数为1
 
 % 用户端接收机参数
-prm.nUser = 36;                                       % 用户数量
+prm.nLEOUser = 36;                                    % LEO用户数量
+prm.nGEOUser = 35;                                    % GEO用户数量
 prm.nRxAntennas = 1;                                  % 用户天线数量
 prm.snr = 10;                                         % 信噪比 (SNR)
 
 % 卫星发射机参数
-prm.nTxRFchains = prm.nUser;                          % 设置卫星发射机射频链路数，与用户数相同
+prm.nTxRFchains = prm.nLEOUser;                          % 设置卫星发射机射频链路数，与用户数相同
 prm.nTxAntennas = 1024;                               % 设置卫星发射天线数，默认为1024
 
-H = getDelayCSI(prm);                                 % 获取信道矩阵，维度为[天线数×用户数×卫星数]
+%H = getDelayCSI(prm);                                 % 获取信道矩阵，维度为[天线数×用户数×卫星数]
+load("channel.mat");
+Hl = Hll(:,:,1:4);
+Hg = Hlg(:,:,1:4);
 
 % FP-BCD分布式预编码
 %W = distribBF(prm,H);
 tic
-W = parallelBCD(prm,H);
+W = parallelBCD(prm,Hl,Hg);
 toc
