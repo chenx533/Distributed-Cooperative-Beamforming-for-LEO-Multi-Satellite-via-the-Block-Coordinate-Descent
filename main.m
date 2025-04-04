@@ -35,12 +35,13 @@ prm.nTxRFchains = prm.nLEOUser;                          % 设置卫星发射机
 prm.nTxAntennas = 1024;                               % 设置卫星发射天线数，默认为1024
 
 %H = getDelayCSI(prm);                                 % 获取信道矩阵，维度为[天线数×用户数×卫星数]
+
 load("channel.mat");
 Hl = Hll(:,:,1:4);
-Hg = Hlg(:,:,1:4);
+%Hg = Hlg(:,:,1:4);
 
 % FP-BCD分布式预编码
 %W = distribBF(prm,H);
 tic
-W = parallelBCD(prm,Hl,Hg);
+W = parallelBCD(prm,Hl);
 toc

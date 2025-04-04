@@ -1,4 +1,4 @@
-function W = parallelBCD(prm,hl,hg)
+function W = parallelBCD_ext(prm,hl,hg)
     Nsat = prm.nSatellites;
     Nt = prm.nTxRFchains;
     Nlu = prm.nLEOUser;
@@ -13,7 +13,7 @@ function W = parallelBCD(prm,hl,hg)
     % tic
     % for i = 1:Nsat
     %     for j = 1:Ngu
-    %         Xi(:,:,j,i) = kron(eye(Nlu),Hg(:,:,j,i));
+    %         Xi(:,:,j,i) = kron(eye(Nlu),Hg(:,:,j,i)+eps*eye(Nt));
     %     end
     % end
     % toc
@@ -55,18 +55,19 @@ function W = parallelBCD(prm,hl,hg)
             if sum(sum(imag(Omega))) < 1e-12
                 Omega = real(Omega);
             end
-            cvx_begin quiet
-                variable wc(Nt*Nlu,1) complex
-                minimize real(wc'*Omega*wc)-2*real(alpha'*wc)%quad_form(wc,Omega)
-                subject to
-                    for i=1:K
-                        real(wc'*Omega*wc) <= 0.05;
-                    end
-                    sum_square_abs(wc) <= Pmax;
-            cvx_end
+            % Xi = real(Xi);
+            % cvx_begin
+            %     variable wc(Nt*Nlu,1) complex
+            %     minimize real(wc'*Omega*wc)-2*real(alpha'*wc)%quad_form(wc,Omega)
+            %     subject to
+            %         for i=1:Ngu
+            %             quad_form(wc,Xi(:,:,i,c)) <= 0.05;
+            %         end
+            %         sum_square_abs(wc) <= Pmax;
+            % cvx_end
 
             % wc = QCQP1(Omega,alpha,Pmax);
-            % wc = ADMM(Omega,alpha,Hg(:,:,:,c),[0.01*ones(Ngu,1);Pmax]);
+            wc = ADMM(Omega,alpha,Hg(:,:,:,c),[0.01*ones(Ngu,1);Pmax]);
             W(:,:,c) = reshape(wc,[Nt,Nlu]);
 
             HW(:,:,c) = hl(:,:,c)'*W(:,:,c);
@@ -94,43 +95,75 @@ function weight = init(prm)
 end
 
 function x = ADMM(A,b,Hg,t)
-    rho = 0.5;
+    rho = 0.3;
     [N,~]=size(A);
     [M,~,K]=size(Hg);
     A = sparse(A);
     I = sparse(eye(N));
 
+    x0 = (A + K*rho*I)\b;
+    %x = ADMM_Init(Hg,t,x0);
     z = zeros(N,1,K+1);
     u = zeros(N,1,K+1);
     while(1)
-        x = (A + K*rho*I)\(b + rho*sum(z+u,3));
-        % 干扰约束
+        % 更新z
         for i = 1:K
-            zeta = x - u(:,:,i);
-            z(:,:,i) = QCQP1(zeta,Hg(:,:,i),t(i),'IEQ');
-            u(:,:,i) = u(:,:,i) + z(:,:,i) - x;
+            zeta = x0 - u(:,:,i);
+            z(:,:,i) = QCQP1(zeta,Hg(:,:,i),t(i));  % 干扰约束
         end
-        % 功率约束
-        zeta = x - u(:,:,K+1);
-        z(:,:,K+1) = QCQP1(zeta,eye(M),t(K+1),'EQ');
-        u(:,:,K+1) = u(:,:,K+1) + z(:,:,K+1) - x;
-        if norm(sum(z-x,3)) < 0.01
+        zeta = x0 - u(:,:,K+1);
+        z(:,:,K+1) = QCQP1(zeta,eye(M),t(K+1));     % 功率约束
+        % 更新x
+        x = (A + K*rho*I)\(b + rho*sum(z+u,3));
+        % 更新u
+        u = u + z - x;
+        if norm(x-x0) < 0.02
             break
+        else
+            disp(norm(x-x0));
+            x0 = x;
         end
     end
 end
 
-function z = QCQP1(zeta,B,t,flag)
+% function x = ADMM_Init(Hg,t,x0)
+%     [N,~]=size(x0);
+%     [M,~,K]=size(Hg);
+% 
+%     z = zeros(N,1,K+1);
+%     u = zeros(N,1,K+1);
+%     while (1)
+%         % 更新z
+%         for i = 1:K
+%             zeta = x0 - u(:,:,i);
+%             z(:,:,i) = QCQP1(zeta,Hg(:,:,i),t(i),'IEQ');  % 干扰约束
+%         end
+%         zeta = x0 - u(:,:,K+1);
+%         z(:,:,K+1) = QCQP1(zeta,eye(M),t(K+1),'EQ');     % 功率约束
+%         % 更新x
+%         x = sum(z+u,3)/M;
+%         % 更新u
+%         u = u + z - x;
+%         if norm(sum(z-x,3)) < 0.01
+%             break
+%         else
+%             disp(norm(sum(z-x,3)));
+%             x = x0;
+%         end
+%     end
+% end
+
+function z = QCQP1(zeta,B,t)
     Nlu = size(B);
-    C = kron(sparse(eye(Nlu)),B);
-    if ((zeta'*C*zeta) <= t) && strcmp(flag,'IEQ')
+    C = kron(sparse(eye(Nlu)),real(B)+eps*eye(size(B)));
+    if (real(zeta'*C*zeta) <= t)
         z = zeta;
     else
-        [Q,D] = eigs(C);
+        [Q,D] = eigs(C,1296);
         d = diag(D);
         zeta = Q'*zeta;
         % 求解μ
-        func = @(u) sum((d.*(abs(zeta).^2))./((1+u*d).^2)) - t;
+        func = @(u) sum(d.*(abs(zeta./(1+u*d)).^2)) - t;
         u = fzero(func,0);
         % 计算z
         z = (eye(size(D)) + u*D)\zeta;
