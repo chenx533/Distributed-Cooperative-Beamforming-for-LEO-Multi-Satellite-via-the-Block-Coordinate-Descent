@@ -40,8 +40,6 @@ load("channel.mat");
 Hl = Hll(:,:,1:4);
 %Hg = Hlg(:,:,1:4);
 
-% FP-BCD分布式预编码
-%W = distribBF(prm,H);
 tic
 W = parallelBCD(prm,Hl);
 toc

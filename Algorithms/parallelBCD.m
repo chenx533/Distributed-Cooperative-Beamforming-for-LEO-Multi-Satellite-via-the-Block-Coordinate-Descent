@@ -30,7 +30,7 @@ function W = parallelBCD(prm,h)
     % FP迭代更新
     R0 = -0.1;
     while (R-R0) > 0.5
-        R0 = R
+        R0 = R;
 
         % 分布式更新局部变量
         parfor c = 1:Nsat
@@ -39,17 +39,7 @@ function W = parallelBCD(prm,h)
             yc = Y(c,:).';
             alpha = vec(sqrt(1+gamma).*yc'.*hc);
             Omega = kron(I,sum(reshape(vecnorm(Y).^2,[1,1,Nu]).*Hc,3));
-            
-            % if sum(sum(imag(Omega))) < 1e-12
-            %     Omega = real(Omega);
-            % end
-            % cvx_begin quiet
-            %     variable wc(Nt*Nu,1) complex
-            %     minimize real(wc'*Omega*wc)-2*real(alpha'*wc)%quad_form(wc,Omega)
-            %     subject to
-            %         sum_square_abs(wc) <= Pmax;
-            % cvx_end
-
+            % 通过拉格朗日对偶上升计算QCQP-1问题
             wc = Lagrange(Omega,alpha,Pmax);
             W(:,:,c) = reshape(wc,[Nt,Nu]);
 
