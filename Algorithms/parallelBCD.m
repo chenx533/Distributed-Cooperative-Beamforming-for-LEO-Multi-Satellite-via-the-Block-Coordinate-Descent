@@ -33,7 +33,7 @@ function W = parallelBCD(prm,h)
         R0 = R;
 
         % 分布式更新局部变量
-        parfor c = 1:Nsat
+        for c = 1:Nsat
             hc = h(:,:,c);
             Hc = H(:,:,:,c);
             yc = Y(c,:).';

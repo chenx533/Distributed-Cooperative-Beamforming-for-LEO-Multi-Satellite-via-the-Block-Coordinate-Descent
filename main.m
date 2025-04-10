@@ -38,7 +38,6 @@ prm.nTxAntennas = 1024;                               % 设置卫星发射天线
 
 load("channel.mat");
 Hl = Hll(:,:,1:4);
-%Hg = Hlg(:,:,1:4);
 
 tic
 W = parallelBCD(prm,Hl);

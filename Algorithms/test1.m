@@ -1,4 +1,4 @@
-function W = parallelBCD_ext(prm,hl,hg)
+function W = test1(prm,hl,hg)
     Nsat = prm.nSatellites;
     Nt = prm.nTxRFchains;
     Nlu = prm.nLEOUser;
@@ -9,13 +9,13 @@ function W = parallelBCD_ext(prm,hl,hg)
     Hl = pagemtimes(hres,pagectranspose(hres));
     hres = reshape(hg,[Nt,1,Ngu,Nsat]);
     Hg = pagemtimes(hres,pagectranspose(hres));
-    % Xi = zeros(Nlu*Nt,Nlu*Nt,Ngu,Nsat);
+    Xi = zeros(Nlu*Nt,Nlu*Nt,Ngu,Nsat);
     % tic
-    % for i = 1:Nsat
-    %     for j = 1:Ngu
-    %         Xi(:,:,j,i) = kron(eye(Nlu),Hg(:,:,j,i)+eps*eye(Nt));
-    %     end
-    % end
+    for i = 1:Nsat
+        for j = 1:Ngu
+            Xi(:,:,j,i) = kron(eye(Nlu),Hg(:,:,j,i)+eps*eye(Nt));
+        end
+    end
     % toc
     
 
@@ -41,7 +41,7 @@ function W = parallelBCD_ext(prm,hl,hg)
     % 
     t = 0;
     R0 = -0.1;
-    while (R-R0) > 0.01
+    while (R-R0) > 0.5
         R0 = R
 
         % 更新局部变量
@@ -55,19 +55,19 @@ function W = parallelBCD_ext(prm,hl,hg)
             if sum(sum(imag(Omega))) < 1e-12
                 Omega = real(Omega);
             end
-            % Xi = real(Xi);
-            % cvx_begin
-            %     variable wc(Nt*Nlu,1) complex
-            %     minimize real(wc'*Omega*wc)-2*real(alpha'*wc)%quad_form(wc,Omega)
-            %     subject to
-            %         for i=1:Ngu
-            %             quad_form(wc,Xi(:,:,i,c)) <= 0.05;
-            %         end
-            %         sum_square_abs(wc) <= Pmax;
-            % cvx_end
+            Xi = real(Xi);
+            cvx_begin quiet
+                variable wc(Nt*Nlu,1) complex
+                minimize real(wc'*Omega*wc)-2*real(alpha'*wc)%quad_form(wc,Omega)
+                subject to
+                    for i=1:Ngu
+                        quad_form(wc,Xi(:,:,i,c)) <= 0.025;
+                    end
+                    sum_square_abs(wc) <= Pmax;
+            cvx_end
 
             % wc = QCQP1(Omega,alpha,Pmax);
-            wc = ADMM(Omega,alpha,Hg(:,:,:,c),[0.01*ones(Ngu,1);Pmax]);
+            % wc = ADMM(Omega,alpha,Hg(:,:,:,c),[0.01*ones(Ngu,1);Pmax]);
             W(:,:,c) = reshape(wc,[Nt,Nlu]);
 
             HW(:,:,c) = hl(:,:,c)'*W(:,:,c);
