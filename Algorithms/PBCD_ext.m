@@ -8,11 +8,24 @@ function W = PBCD_ext(prm,hl,hg)
 
     % 噪声、干扰阈值和功率上限
     sigma2 = (db2pow(snrdb))^(-1);                  % 提取噪声并转为线性记法
-    th = [0.025*ones(Ngu,1);Nlu];                   % LEO对GEO干扰阈值上限为0.025，功率上限Pmax=Nlu
+    th = [0.01*ones(Ngu,1);Nlu];                   % LEO对GEO干扰阈值上限为0.025，功率上限Pmax=Nlu
         
     % LEO-LEO信道预处理  
     hres = reshape(hl,[Nt,1,Nlu,Nsat]);             % 重排LEO信道
     Hl = pagemtimes(hres,pagectranspose(hres));     % 计算每个LEO信道向量的协方差
+
+    % LEO-GEO信道预处理
+    lgCSI = cell(Ngu,Nsat);
+    for i = 1:Ngu
+        for j = 1:Nsat
+            lgCSI{i,j}.h = hg(:,i,j);
+            [Q,D] = eig(hg(:,i,j)*hg(:,i,j)');
+            lgCSI{i,j}.Q = Q;
+            lgCSI{i,j}.d = diag(D);
+            [lgCSI{i,j}.lambda,ind] = max(lgCSI{i,j}.d);
+            lgCSI{i,j}.q = Q(:,ind);
+        end
+    end
 
     % -------------------初始化变量W0和全局变量gamma, Y----------------------
     W = rand(Nt,Nlu)+1i*rand(Nt,Nlu);
@@ -33,11 +46,11 @@ function W = PBCD_ext(prm,hl,hg)
     
     %----------------------------FP迭代更新--------------------------------
     R0 = -0.1;
-    while (R-R0) > 0.1
+    while (R-R0) > 0.5
         R0 = R 
         % disp(["R0 = ",num2str(R0)]);
         % 分布式更新局部变量
-        for c = 1:Nsat
+        parfor c = 1:Nsat
             hc = hl(:,:,c);
             Hc = Hl(:,:,:,c);
             yc = Y(c,:).';
@@ -48,7 +61,7 @@ function W = PBCD_ext(prm,hl,hg)
             end
 
             % 通过ADMM方法求解多约束凸QCQP问题
-            wc = ADMM(Omega,alpha,hg(:,:,c),th);
+            wc = ADMM(Omega,alpha,lgCSI(:,c),th);
             W(:,:,c) = reshape(wc,[Nt,Nlu]);
 
             % 局部节点上传压缩信息varphi
@@ -78,7 +91,7 @@ function x = ADMM(A0,b0,h,t)
 %-----------------------------------------------------
     rho = 0.1;          % 惩罚因子，ρ越小越趋于目标的最小化；ρ越大越趋于共识变量一致性的满足
     N = length(b0);     % 提取优化变量x的维度
-    [L,m] = size(h);    % 提取分段变量长度和干扰规避约束数量
+    m = length(h);    % 提取分段变量长度和干扰规避约束数量
     M = m + 1;          % 总的约束数量需增加1（功率约束）
     I = speye(N);       % 创建与A0维度相同的单位稀疏矩阵
 
@@ -90,35 +103,38 @@ function x = ADMM(A0,b0,h,t)
         % 更新 x
         x = (A0 + M*rho*I)\(b0 + rho*sum(z+u,3));
         % 更新 z
-        parfor i = 1:m
+        for i = 1:m
             zeta = x - u(:,:,i);
-            z(:,:,i) = QCQP_1(zeta,h(:,i),t(i));
+            z(:,:,i) = QCQP_1(zeta,h{i},t(i));
         end
         zeta = x - u(:,:,M);
-        z(:,:,M) = PowerScale(zeta,t(M));
+        %z(:,:,M) = PowerScale(zeta,t(M));
+        z(:,:,M) = sqrt(t(end))*zeta/norm(zeta);
         % 更新 u
         u = u + z - x;
         %-----------------迭代停止条件----------------
-        if norm(sum(z-x,3)) < 1e-3
+        if norm(sum(z-x,3)) < 1e-2
             break;
         end
     end
 end
 
 %% 通过KKT条件求解干扰规避的QCQP-1子问题
-function z = QCQP_1(zeta,h,c)
-    n = length(h);            % 提取h的维度，对应每个分块子阵的维度
+function z = QCQP_1(zeta,A,c)
+    [n,~] = size(A.Q);            % 提取h的维度，对应每个分块子阵的维度
     ZETA = reshape(zeta,n,[]);
-    if (norm(h'*ZETA)^2) <= c
+    if (norm(A.h'*ZETA)^2) <= c
         z = zeta;
     else
-        H = h*h';
-        [Q,D] = eig(H);                                     % 对信道的协方差矩阵进行特征值分解
-        [lambda,ind] = max(diag(D));                        % 取出最大特征值对应的下标
-        q = Q(:,ind);                                       % 取出最大特征值对应的特征向量，max(diag(D))*q*q' == H
-        mu = (sqrt(lambda*(norm(q'*ZETA)^2)/c)-1)/lambda;   % 计算拉格朗日乘子μ
-        s = (ones(n,1) + mu*diag(D)).^(-1);                 % 计算对角线元素
-        z = vec(Q*diag(s)*Q'*ZETA);                         % 计算z
+        % H = h*h';
+        % [Q,D] = eig(H);                                     % 对信道的协方差矩阵进行特征值分解
+        % [lambda,ind] = max(diag(D));                        % 取出最大特征值对应的下标
+        % q = Q(:,ind);                                       % 取出最大特征值对应的特征向量，max(diag(D))*q*q' == H
+        mu = (sqrt(A.lambda*(norm(A.q'*ZETA)^2)/c)-1)/A.lambda;   % 计算拉格朗日乘子μ
+        % s = (ones(n,1) + mu*A.d).^(-1);                 % 计算对角线元素
+        % z = vec(A.Q*diag(s)*A.Q'*ZETA);                       % 计算z
+        % z = vec((eye(n)-mu/(1+mu)*(A.q*A.q'))*ZETA);
+        z = vec(ZETA-mu/(1+mu)*A.q*(A.q'*ZETA));
     end
 end
 

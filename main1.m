@@ -38,7 +38,7 @@ prm.nTxAntennas = 1024;                               % 设置卫星发射天线
 
 load("channel.mat");
 Hl = Hll(:,:,1:4);
-Hg = Hlg(:,:,1:4);
+Hg = Hlg(:,1:35,1:4);                                   % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改
 
 tic
 W = PBCD_ext(prm,Hl,Hg);
