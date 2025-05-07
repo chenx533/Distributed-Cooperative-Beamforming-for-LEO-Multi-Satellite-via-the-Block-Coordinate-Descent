@@ -1,7 +1,6 @@
 clear all;
 clc;
 
-rng(78);
 prm.earthRadius = physconst('EarthRadius');           % 地球半径
 prm.lightSpeed = physconst('LightSpeed');             % 光速
 prm.startTime = datetime(2023,10,8,12,00,0);          % 起始时间为2023年10月8日12:00:00 UTC
@@ -23,6 +22,7 @@ prm.sampleRate = 2880e3;                              % 设置带宽，默认为
 prm.carrierFrequency = 2e9;                           % 载波频率为2GHz，S波段
 prm.lambda = prm.lightSpeed/prm.carrierFrequency;     % 计算波长
 prm.nTimeSamples = 1;                                 % 时间样本数为1
+prm.sigmaPhaseNoise2 = (10*pi/180)^2;               % 相位噪声为2.55°
 
 % 用户端接收机参数
 prm.nLEOUser = 36;                                    % LEO用户数量
@@ -31,16 +31,22 @@ prm.nRxAntennas = 1;                                  % 用户天线数量
 prm.snr = 10;                                         % 信噪比 (SNR)
 
 % 卫星发射机参数
-prm.nTxRFchains = prm.nLEOUser;                          % 设置卫星发射机射频链路数，与用户数相同
+prm.nTxRFchains = prm.nLEOUser;                       % 设置卫星发射机射频链路数，与用户数相同
 prm.nTxAntennas = 1024;                               % 设置卫星发射天线数，默认为1024
 
-%H = getDelayCSI(prm);                                 % 获取信道矩阵，维度为[天线数×用户数×卫星数]
-
-load("channel.mat");
+%H = getDelayCSI(prm);                                % 获取信道矩阵，维度为[天线数×用户数×卫星数]
+load("channMatrix_Monte_2.mat","Hlg","Hll");
 Hl = Hll(:,:,1:4);
-Hg = Hlg(:,1:35,1:4);                                   % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改
+Hg = Hlg(:,1:35,1:4);                                % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改
 
+% tic
+% W1 = CFP_NoSIA(prm,Hl);
+% toc
+% 
+% tic
+% W2 = DiFP_NoSIA(prm,Hl);
+% toc
+% 
 tic
-W = PBCD_ext(prm,Hl,Hg);
-%W = test1(prm,Hl,Hg);
+W2 = NCFP_ADMM(prm,Hl,Hg);
 toc
