@@ -9,7 +9,7 @@ function W = DiFP_ADMM(prm,hl,hg)
 
     % 噪声、干扰阈值和功率上限
     sigma2 = (db2pow(snrdb))^(-1);                  % 提取噪声并转为线性记法
-    th = [0.01*ones(Ngu,1);Nlu];                     % LEO对GEO干扰阈值上限为0.01，功率上限Pmax=Nlu
+    th = [0.025*ones(Ngu,1);sqrt(2)*Nlu];                     % LEO对GEO干扰阈值上限为0.01，功率上限Pmax=Nlu
         
     % LEO-LEO信道预处理  
     hres = reshape(hl,[Nt,1,Nlu,Nsat]);             % 重排LEO信道
@@ -115,6 +115,6 @@ function z = QCQP_1(zeta,h,c)
         z = zeta;                   % 若是，则以zeta为解
     else
         mu = (sqrt(chi_norm/c)-1)/lambda;    % 计算拉格朗日乘子μ
-        z = vec(ZETA-mu/(1+mu)*h*chi);              % 否则计算满足干扰阈值约束的最优解
+        z = vec(ZETA-mu/(1+mu*lambda)*h*chi);              % 否则计算满足干扰阈值约束的最优解
     end
 end

@@ -58,7 +58,6 @@ function W = NCFP_ADMM(prm,hl,hg)
             R = sum(log2(1+gamma));
         end
         W(:,:,c) = Wc;
-        disp(R);
     end
 end
 
@@ -106,6 +105,6 @@ function z = QCQP_1(zeta,h,c)
         z = zeta;                   % 若是，则以zeta为解
     else
         mu = (sqrt(chi_norm/c)-1)/lambda;    % 计算拉格朗日乘子μ
-        z = vec(ZETA-mu/(1+mu)*h*chi);              % 否则计算满足干扰阈值约束的最优解
+        z = vec(ZETA-mu/(1+mu*lambda)*h*chi);              % 否则计算满足干扰阈值约束的最优解
     end
 end
