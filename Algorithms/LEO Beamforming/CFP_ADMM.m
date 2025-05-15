@@ -7,6 +7,7 @@ function W = CFP_ADMM(prm,hl,hg)
     snrdb = prm.snr;                % 提取LEO系统SNR
     tau = prm.sigmaPhaseNoise2;     % 提取相位噪声
     rho = 0.1;                      % ADMM惩罚参数
+    omega = exp(-prm.sigmaPhaseNoise2/2);
 
     % 噪声、干扰阈值和功率上限
     sigma2 = (db2pow(snrdb))^(-1);                  % 提取噪声并转为线性记法
@@ -23,7 +24,7 @@ function W = CFP_ADMM(prm,hl,hg)
     W = repmat(W/norm(W,"fro"),[1,1,Nsat]);         % 对初始W进行功率缩放
     
     % 计算信息φ和ψ
-    HW = pagemtimes(pagectranspose(hl),W);
+    HW = pagemtimes(pagectranspose(omega*hl),W);
     varphi = zeros(Nsat,Nlu);
     for c = 1:Nsat
         varphi(c,:) = diag(HW(:,:,c));
@@ -44,7 +45,7 @@ function W = CFP_ADMM(prm,hl,hg)
         Omega = [];
         alpha = [];
         for c = 1:Nsat
-            hc = hl(:,:,c);                         % 提取卫星c信道的一阶统计信息
+            hc = omega*hl(:,:,c);                         % 提取卫星c信道的一阶统计信息
             Hc = Hl(:,:,:,c);                       % 提取卫星c信道的二阶统计信息
             yc = Y(c,:).';
             Omega = blkdiag(Omega,kron(sparse(eye(Nlu)),(real(sum(reshape(vecnorm(Y).^2,[1,1,Nlu]).*Hc,3))+(Ngu+1)*rho*eye(Nt))^(-1)));
@@ -54,7 +55,7 @@ function W = CFP_ADMM(prm,hl,hg)
         W = reshape(w,[Nt,Nlu,Nsat]);
 
         % 更新信息φ和ψ
-        HW = pagemtimes(pagectranspose(hl),W);
+        HW = pagemtimes(pagectranspose(omega*hl),W);
         for c = 1:Nsat
             varphi(c,:) = diag(HW(:,:,c));
         end

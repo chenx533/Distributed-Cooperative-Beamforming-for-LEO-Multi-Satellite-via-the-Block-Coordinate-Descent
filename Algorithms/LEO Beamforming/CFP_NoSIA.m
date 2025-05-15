@@ -6,6 +6,7 @@ function W = CFP_NoSIA(prm,hl)
     sigma2 = (db2pow(prm.snr))^(-1);                  % 提取噪声并转为线性记法
     Pmax = Nsat*Nu;
     tau = prm.sigmaPhaseNoise2;     % 提取相位噪声
+    omega = exp(-prm.sigmaPhaseNoise2/2);
         
     % LEO-LEO信道预处理  
     hres = reshape(hl,[Nt,1,Nu,Nsat]);             % 重排LEO信道
@@ -18,7 +19,7 @@ function W = CFP_NoSIA(prm,hl)
     W = repmat(W/norm(W,"fro"),[1,1,Nsat]);         % 对初始W进行功率缩放
     
     % 计算信息φ和ψ
-    HW = pagemtimes(pagectranspose(hl),W);
+    HW = pagemtimes(pagectranspose(omega*hl),W);
     varphi = zeros(Nsat,Nu);
     for c = 1:Nsat
         varphi(c,:) = diag(HW(:,:,c));
@@ -39,7 +40,7 @@ function W = CFP_NoSIA(prm,hl)
         Omega = [];
         alpha = [];
         for c = 1:Nsat
-            hc = hl(:,:,c);                         % 提取卫星c信道的一阶统计信息
+            hc = omega*hl(:,:,c);                         % 提取卫星c信道的一阶统计信息
             Hc = H(:,:,:,c);                       % 提取卫星c信道的二阶统计信息
             yc = Y(c,:).';
             Omega = blkdiag(Omega,kron(sparse(eye(Nu)),real(sum(reshape(vecnorm(Y).^2,[1,1,Nu]).*Hc,3))));
@@ -49,7 +50,7 @@ function W = CFP_NoSIA(prm,hl)
         W = reshape(w,[Nt,Nu,Nsat]);
 
         % 更新信息φ和ψ
-        HW = pagemtimes(pagectranspose(hl),W);
+        HW = pagemtimes(pagectranspose(omega*hl),W);
         for c = 1:Nsat
             varphi(c,:) = diag(HW(:,:,c));
         end

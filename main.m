@@ -1,7 +1,6 @@
 clear all;
 clc;
 
-rng(78);
 % prm.earthRadius = physconst('EarthRadius');           % 地球半径
 % prm.lightSpeed = physconst('LightSpeed');             % 光速
 % prm.startTime = datetime(2023,10,8,12,00,0);          % 起始时间为2023年10月8日12:00:00 UTC
@@ -33,7 +32,7 @@ prm.snr = 10;                                         % 信噪比 (SNR)
 % GEO用户端接收参数
 prm.nGroup = 7;                                       % GEO多播组数量
 prm.nUserPerGroup = 5;                                % 每GEO多播组用户数量
-prm.nGEOUser = prm.nGroup*prm.nUserPerGroup;                                    % GEO用户数量
+prm.nGEOUser = prm.nGroup*prm.nUserPerGroup;          % GEO用户数量
 
 % LEO卫星发射机参数
 prm.nTxRFchains = prm.nLEOUser;                       % 设置卫星发射机射频链路数，与用户数相同
@@ -52,20 +51,11 @@ Hlg = Hlg(:,:,1:4);                                % 设置GEO用户数量并获
 
 % tic
 Wg = NEPvLSE(prm,Hgg,'LDD');
-%Wl = DiFP_NoSIA(prm,Hl);
-%Wl = DiFP_ADMM(prm,Hl,Hlg);
 Wl = DiFP_ADMM(prm,Hl,Hlg);
+%Wl = DiFP_NoSIA(prm,Hl);
 % toc
 
-lgint = sum(vecnorm(pagemtimes(pagectranspose(Hlg),Wl),2,2).^2,3);
-lgint = reshape(lgint,[prm.nUserPerGroup,prm.nGroup]).';
+lgint = reshape(sum(vecnorm(pagemtimes(pagectranspose(Hlg),Wl),2,2).^2,3),[prm.nUserPerGroup,prm.nGroup]).';
 glint = vec(pagenorm(pagemtimes(repmat(Wg',[1,1,prm.nLEOUser]),permute(Hgl,[1,3,2]))).^2);  % 计算GEO系统对LEO系统的干扰
-[lRate,lSE] = getLeoRate(prm,Hl,Wl,-pow2db(glint+db2pow(-prm.snr)));
+[lRate,lSE] = getLeoRate(prm,Hl,Wl,glint,0:5:20);
 [gminSE,gRate,gSE] = getGeoRate(prm,Hg,Wg,lgint,prm.snr);
-
-
-
-% 
-% tic
-% Wl = NCFP_ADMM(prm,Hl,Hlg);
-% toc

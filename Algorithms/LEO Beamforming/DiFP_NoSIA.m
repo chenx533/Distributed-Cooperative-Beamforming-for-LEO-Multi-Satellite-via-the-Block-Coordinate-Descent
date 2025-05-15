@@ -6,6 +6,7 @@ function W = DiFP_NoSIA(prm,h)
     sigma2 = (db2pow(prm.snr))^(-1);                % 提取噪声并转为线性记法
     Pmax = 1*Nu;                                    % 设置最大发射功率
     tau = prm.sigmaPhaseNoise2;                     % 提取相位噪声
+    omega = exp(-prm.sigmaPhaseNoise2/2);
 
     % LEO-LEO信道预处理
     hres = reshape(h,[Nt,1,Nu,Nsat]);               % 重排LEO信道
@@ -18,7 +19,7 @@ function W = DiFP_NoSIA(prm,h)
     W = repmat(W/norm(W,"fro"),[1,1,Nsat]);         % 对初始W进行功率缩放
     
     % 局部节点上传压缩信息
-    HW = pagemtimes(pagectranspose(h),W);
+    HW = pagemtimes(pagectranspose(omega*h),W);
     varphi = zeros(Nsat,Nu);
     for c = 1:Nsat
         varphi(c,:) = diag(HW(:,:,c));              % 上传φ
@@ -39,7 +40,7 @@ function W = DiFP_NoSIA(prm,h)
         R0 = R;                                      % 更新上一次迭代的频谱效率R0
         % ------------分布式更新局部变量-----------
         for c = 1:Nsat
-            hc = h(:,:,c);                          % 提取卫星c信道的一阶统计信息
+            hc = omega*h(:,:,c);                          % 提取卫星c信道的一阶统计信息
             Hc = H(:,:,:,c);                        % 提取卫星c信道的二阶统计信息
             yc = Y(c,:).';
             alpha = vec(sqrt(1+gamma).*yc'.*hc);    % 获取卫星c的目标函数参数α
@@ -50,7 +51,7 @@ function W = DiFP_NoSIA(prm,h)
             W(:,:,c) = reshape(wc,[Nt,Nu]);         % 向量形式转换为矩阵形式
 
             % 局部节点上传压缩信息varphi
-            HW(:,:,c) = h(:,:,c)'*W(:,:,c);
+            HW(:,:,c) = (omega*h(:,:,c))'*W(:,:,c);
             varphi(c,:) = diag(HW(:,:,c));
         end
         % 局部节点上传压缩信息ψ      %psi = reshape(sum(abs(HW).^2,2),[Nu,Nsat]).';

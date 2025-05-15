@@ -6,6 +6,7 @@ function W = DiFP_ADMM(prm,hl,hg)
     Ngu = prm.nGEOUser;             % 提取GEO用户数
     snrdb = prm.snr;                % 提取LEO系统SNR
     tau = prm.sigmaPhaseNoise2;     % 提取相位噪声
+    omega = exp(-prm.sigmaPhaseNoise2/2);
 
     % 噪声、干扰阈值和功率上限
     sigma2 = (db2pow(snrdb))^(-1);                  % 提取噪声并转为线性记法
@@ -22,7 +23,7 @@ function W = DiFP_ADMM(prm,hl,hg)
     W = repmat(W/norm(W,"fro"),[1,1,Nsat]);         % 对初始W进行功率缩放
     
     % 局部节点上传压缩信息φ
-    HW = pagemtimes(pagectranspose(hl),W);
+    HW = pagemtimes(pagectranspose(omega*hl),W);
     varphi = zeros(Nsat,Nlu);
     for c = 1:Nsat
         varphi(c,:) = diag(HW(:,:,c));
@@ -43,10 +44,10 @@ function W = DiFP_ADMM(prm,hl,hg)
         R0 = R;                                     % 更新上一次迭代的频谱效率R0
         % ------------分布式更新局部变量-----------
         parfor c = 1:Nsat           
-            hc = hl(:,:,c);                         % 提取卫星c信道的一阶统计信息
+            hc = omega*hl(:,:,c);                         % 提取卫星c信道的一阶统计信息
             Hc = Hl(:,:,:,c);                       % 提取卫星c信道的二阶统计信息
             yc = Y(c,:).';
-            alpha = vec(sqrt(1+gamma).*yc'.*hc);    % 获取卫星c的目标函数参数α
+            alpha = vec(sqrt(1+gamma).*yc'.*(omega*hc));    % 获取卫星c的目标函数参数α
             Omega = kron(sparse(eye(Nlu)),real(sum(reshape(vecnorm(Y).^2,[1,1,Nlu]).*Hc,3)));   % 获取卫星c的目标函数参数Ω
 
             % 通过ADMM方法求解多约束凸QCQP问题
@@ -54,7 +55,7 @@ function W = DiFP_ADMM(prm,hl,hg)
             W(:,:,c) = reshape(wc,[Nt,Nlu]);        % 向量形式转换为矩阵形式
 
             % 局部节点上传压缩信息φ
-            HW(:,:,c) = hl(:,:,c)'*W(:,:,c);
+            HW(:,:,c) = omega*hl(:,:,c)'*W(:,:,c);
             varphi(c,:) = diag(HW(:,:,c));
         end
         % 局部节点上传压缩信息ψ
