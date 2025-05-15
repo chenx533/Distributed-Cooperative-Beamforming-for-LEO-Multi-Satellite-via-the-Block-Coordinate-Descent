@@ -11,7 +11,7 @@ function W = CFP_ADMM(prm,hl,hg)
 
     % 噪声、干扰阈值和功率上限
     sigma2 = (db2pow(snrdb))^(-1);                  % 提取噪声并转为线性记法
-    th = [0.04*ones(Ngu,1);Nlu];                     % LEO对GEO干扰阈值上限为0.01，功率上限Pmax=Nlu
+    th = Nsat*[0.01*ones(Ngu,1);Nlu];                     % LEO对GEO干扰阈值上限为0.01，功率上限Pmax=Nlu
         
     % LEO-LEO信道预处理  
     hres = reshape(hl,[Nt,1,Nlu,Nsat]);             % 重排LEO信道
@@ -75,7 +75,7 @@ end
 %% 通过ADMM方法求解多约束凸QCQP问题
 function x = ADMM(A0,b0,h,t,rho)        % h的维度为Nt×Ngu×Nsat
     N = length(b0);                 % 提取优化变量x的维度
-    [~,m,Nsat] = size(h);           % 提取干扰规避约束数量
+    [~,m,~] = size(h);           % 提取干扰规避约束数量
     M = m + 1;                      % 总的约束数量需增加1（功率约束）
     I = speye(N);                   % 创建与A0维度相同的单位稀疏矩阵
 
@@ -92,8 +92,10 @@ function x = ADMM(A0,b0,h,t,rho)        % h的维度为Nt×Ngu×Nsat
             zeta = x - u(:,:,i);                        % 计算ζ
             z(:,:,i) = QCQP_1(zeta,h(:,i,:),t(i));      % 根据QCQP-1程序计算z
         end
-        zeta = reshape(x - u(:,:,M),[],Nsat);                % 计算ζ
-        z(:,:,M) = vec(sqrt(t(end))*zeta./vecnorm(zeta));    % 功率约束的z单独处理
+        %zeta = reshape(x - u(:,:,M),[],Nsat);                % 计算ζ
+        %z(:,:,M) = vec(sqrt(t(end))*zeta./vecnorm(zeta));    % 功率约束的z单独处理
+        zeta = x - u(:,:,M);                        % 计算ζ
+        z(:,:,M) = sqrt(t(end))*zeta/norm(zeta);    % 功率约束的z单独处理
         % 更新 u
         u = u + z - x;
         %-----------------迭代停止条件----------------
@@ -107,16 +109,16 @@ end
 %% 通过KKT条件求解干扰规避的QCQP-1子问题
 function z = QCQP_1(zeta,h,c)                   % zeta的维度为(Nt Nlu Nsat)×1，h的维度为Nt×1×Nsat
     [n,~,Nsat] = size(h);                       % 提取h的维度，对应每个分块子阵的维度
-    % lambda = vec(pagenorm(h).^2);               % 计算hh'的最大特征值λ
+    lambda = vec(pagenorm(h).^2);               % 计算hh'的最大特征值λ
     ZETA = reshape(zeta,n,[],Nsat);      
     chi = pagemtimes(pagectranspose(h),ZETA);   % 计算χ
     chi_norm = vec(pagenorm(chi).^2);           % 计算χ的范数
     if (sum(chi_norm)) <= c                     % 检查zeta是否能满足干扰阈值约束
         z = zeta;                               % 若是，则以zeta为解
     else
-        mu = (sqrt(sum(chi_norm)/c)-1);         % LEO-GEO信道范数恒为1时，计算拉格朗日乘子μ的过程可简化
-        % func = @(u) ((1+u*lambda).^(-2)).'*chi_norm - c;
-        % mu = fzero(func,0);
-        z = vec(ZETA-mu/(1+mu)*pagemtimes(h,chi));              % 否则计算满足干扰阈值约束的最优解
+        %mu = (sqrt(sum(chi_norm)/c)-1)/lambda;         % LEO-GEO信道范数恒为1时，计算拉格朗日乘子μ的过程可简化
+        func = @(u) ((1+u*lambda).^(-2)).'*chi_norm - c;
+        mu = fzero(func,0);
+        z = vec(ZETA-mu./(1+mu*reshape(lambda,[1,1,Nsat])).*pagemtimes(h,chi));              % 否则计算满足干扰阈值约束的最优解
     end
 end

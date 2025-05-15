@@ -1,7 +1,6 @@
 clear all;
 clc;
 
-rng(78);
 % prm.earthRadius = physconst('EarthRadius');           % 地球半径
 % prm.lightSpeed = physconst('LightSpeed');             % 光速
 % prm.startTime = datetime(2023,10,8,12,00,0);          % 起始时间为2023年10月8日12:00:00 UTC
@@ -56,12 +55,12 @@ for i = 1:Monte
     % tic
     Wg = NEPvLSE(prm,Hgg,'LDD');
     
-    Wl1 = DiFP_ADMM(prm,Hl,Hlg);
-    Wl2 = CFP_ADMM(prm,Hl,Hlg);
-    Wl3 = NCFP_ADMM(prm,Hl,Hlg);
-    Wl4 = DiFP_NoSIA(prm,Hl);
-    Wl5 = CFP_NoSIA(prm,Hl);
-    Wl6 = NCFP_NoSIA(prm,Hl);
+    Wl1 = DiFP_NoSIA(prm,Hl);
+    Wl2 = CFP_NoSIA(prm,Hl);
+    Wl3 = NCFP_NoSIA(prm,Hl);
+    Wl4 = DiFP_ADMM(prm,Hl,Hlg);
+    Wl5 = CFP_ADMM(prm,Hl,Hlg);
+    Wl6 = NCFP_ADMM(prm,Hl,Hlg);
     % toc
     
     %lgint = reshape(sum(vecnorm(pagemtimes(pagectranspose(Hlg),Wl1),2,2).^2,3),[prm.nUserPerGroup,prm.nGroup]).';
@@ -77,12 +76,41 @@ for i = 1:Monte
     lSE = lSE + [lSE1;lSE2;lSE3;lSE4;lSE5;lSE6].';
 end
 lSE = lSE/Monte;
-figure(1)
-plot(0:5:20,lSE);
-legend('DiFP-ADMM','CFP-ADMM','NCFP-ADMM','DiFP-NoSIA','CFP-NoSIA','NCFP-NoSIA',Location='northwest');
+createfigure1(lSE);
 
 
-% 
-% tic
-% Wl = NCFP_ADMM(prm,Hl,Hlg);
-% toc
+function createfigure1(YMatrix1)
+    %CREATEFIGURE(YMatrix1)
+    %  YMATRIX1:  plot y 数据的矩阵
+    %  由 MATLAB 于 15-May-2025 21:52:32 自动生成
+    
+    % 创建 figure
+    figure('OuterPosition',[745.8 244.2 574.4 508.8]);
+
+    % 创建 axes
+    axes1 = axes;
+    hold(axes1,'on');
+    
+    % 使用 plot 的矩阵输入创建多个 line 对象
+    plot1 = plot(YMatrix1);
+    set(plot1(1),'DisplayName','DiFP-NoSIA','Marker','square');
+    set(plot1(2),'DisplayName','CFP-NoSIA','Marker','diamond');
+    set(plot1(3),'DisplayName','NCFP-NoSIA','Marker','*');
+    set(plot1(4),'DisplayName','DiFP-ADMM','Marker','v','Color',[0.494117647058824 0.184313725490196 0.556862745098039]);
+    set(plot1(5),'DisplayName','CFP-ADMM','Marker','o','Color',[0.466666666666667 0.674509803921569 0.188235294117647]);
+    set(plot1(6),'DisplayName','NCFP-ADMM','Marker','pentagram','Color',[0.0588235294117647 1 1]);
+    
+    % 创建 ylabel
+    ylabel({'LEO Sum Rate (bps/Hz)'});
+    
+    % 创建 xlabel
+    xlabel({'SNR'});
+    
+    box(axes1,'on');
+    grid(axes1,'on');
+    hold(axes1,'off');
+    % 设置其余坐标区属性
+    set(axes1,'GridAlpha',0.1,'XTickLabel',{'0','2.5','5','7.5','10','12.5','15','17.5','20'});
+    % 创建 legend
+    legend(axes1,'show','Location','northwest');
+end
