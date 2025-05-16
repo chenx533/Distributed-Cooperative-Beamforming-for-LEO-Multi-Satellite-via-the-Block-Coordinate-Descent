@@ -5,7 +5,7 @@ function W = NCFP_ADMM(prm,hl,hg)
     Nlu = prm.nLEOUser;                             % 提取LEO用户数
     Ngu = prm.nGEOUser;                             % 提取GEO用户数
     sigma2 = (db2pow(prm.snr))^(-1);                % 提取噪声并转为线性记法
-    th = [0.01*ones(Ngu,1);Nlu];                    % LEO对GEO干扰阈值上限为0.01，功率上限Pmax=Nlu
+    th = [(prm.siath/Nsat)*ones(Ngu,1);Nlu];                    % LEO对GEO干扰阈值上限为0.01，功率上限Pmax=Nlu
     tau = prm.sigmaPhaseNoise2;                     % 提取相位噪声
 
     % LEO-LEO信道预处理

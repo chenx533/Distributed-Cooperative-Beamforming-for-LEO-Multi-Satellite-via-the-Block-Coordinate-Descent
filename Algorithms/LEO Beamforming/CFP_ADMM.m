@@ -11,7 +11,7 @@ function W = CFP_ADMM(prm,hl,hg)
 
     % 噪声、干扰阈值和功率上限
     sigma2 = (db2pow(snrdb))^(-1);                  % 提取噪声并转为线性记法
-    th = Nsat*[0.01*ones(Ngu,1);Nlu];                     % LEO对GEO干扰阈值上限为0.01，功率上限Pmax=Nlu
+    th = [prm.siath*ones(Ngu,1);Nsat*Nlu];                     % LEO对GEO干扰阈值上限为0.01，功率上限Pmax=Nlu
         
     % LEO-LEO信道预处理  
     hres = reshape(hl,[Nt,1,Nlu,Nsat]);             % 重排LEO信道

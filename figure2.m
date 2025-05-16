@@ -42,9 +42,10 @@ prm.nTxAntennas = 1024;                               % 设置卫星发射天线
 prm.nReflector = 7;
 prm.xifit = 1.473;
 prm.iternum = 15;
+prm.siath = 0.04;                                     %系统间干扰阈值
 
 %H = getDelayCSI(prm);                                % 获取信道矩阵，维度为[天线数×用户数×卫星数]
-Monte = 2;
+Monte = 100;
 gSE = zeros(5,6);
 for i = 1:Monte
     load("channMatrix_Monte_"+num2str(i)+".mat","Hlg","Hll","Hgg","Hgl");
