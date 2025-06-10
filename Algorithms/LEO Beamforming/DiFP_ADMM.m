@@ -1,4 +1,4 @@
-function W = DiFP_ADMM(prm,hl,hg)
+function [W,obj] = DiFP_ADMM(prm,hl,hg)
     % ========================参数提取和预处理===============================
     Nt = prm.nTxRFchains;           % 提取天线数
     Nsat = prm.nSatellites;         % 提取卫星数
@@ -37,10 +37,12 @@ function W = DiFP_ADMM(prm,hl,hg)
     gamma = (vecnorm(varphi).^2) ./ (sum(psi) -vecnorm(varphi).^2 + sigma2);    % 根据全局信息计算信干噪比
     Y = (sqrt(1+gamma)./(sum(psi) + sigma2)).*varphi;                           % 根据全局信息计算辅助变量Y
     R = sum(log2(1+gamma));                                                     % 根据全局信息计算频谱效率
+    obj = R;
     
     % ============================FP迭代更新================================
     R0 = -0.5;                                      % 初始频谱效率（为了保证初始值与第一轮迭代的差大于阈值，将其设置为负数）
-    while (R-R0) > 0.5          
+    % while (R-R0) > 0.5
+    for t = 1:prm.iternum
         R0 = R;                                     % 更新上一次迭代的频谱效率R0
         % ------------分布式更新局部变量-----------
         parfor c = 1:Nsat           
@@ -67,6 +69,7 @@ function W = DiFP_ADMM(prm,hl,hg)
         gamma = (vecnorm(varphi).^2) ./ (sum(psi) -vecnorm(varphi).^2 + sigma2);    % 根据全局信息计算信干噪比
         Y = (sqrt(1+gamma)./(sum(psi) + sigma2)).*varphi;                           % 根据全局信息计算辅助变量Y
         R = sum(log2(1+gamma));                                                     % 根据全局信息计算频谱效率
+        obj = [obj,R];
     end
     disp(['DiFP_ADMM: R = ',num2str(R),' bps/Hz']);
     % =====================================================================

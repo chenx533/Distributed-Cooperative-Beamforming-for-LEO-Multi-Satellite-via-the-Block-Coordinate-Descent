@@ -5,6 +5,7 @@ function W = NEPvLSE(prm,H,PAalg)
         PAalg {mustBeMember(PAalg,["LDD","CVX","WF","none"])} = "none";
     end
 
+    iter = 15;
     Nt = prm.nReflector;
     B = prm.nGroup;
     Nu = prm.nUserPerGroup;
@@ -32,7 +33,7 @@ function W = NEPvLSE(prm,H,PAalg)
     % 迭代求解
     w = randn(Nt*B,1,"like",1i);
     t=0;
-    while (t<prm.iternum)
+    while (t < iter)
         w_1 = w;
         w = M(w)*w;
         %w = w/norm(w);

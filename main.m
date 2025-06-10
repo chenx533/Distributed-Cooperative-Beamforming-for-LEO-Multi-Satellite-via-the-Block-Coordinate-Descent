@@ -42,20 +42,18 @@ prm.nTxAntennas = 1024;                               % 设置卫星发射天线
 prm.nReflector = 7;
 prm.xifit = 1.473;
 prm.iternum = 15;
+prm.siath = 0.04;
 
-%H = getDelayCSI(prm);                                % 获取信道矩阵，维度为[天线数×用户数×卫星数]
 load("channMatrix_Monte_1.mat","Hlg","Hll","Hgg","Hgl");
 Hl = Hll(:,:,1:4);
 Hg = Hgg;
 Hlg = Hlg(:,:,1:4);                                % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改
 
-% tic
-Wg = NEPvLSE(prm,Hgg,'LDD');
+%Wg = NEPvLSE(prm,Hgg,'LDD');
 Wl = DiFP_ADMM(prm,Hl,Hlg);
 %Wl = DiFP_NoSIA(prm,Hl);
-% toc
 
-lgint = reshape(sum(vecnorm(pagemtimes(pagectranspose(Hlg),Wl),2,2).^2,3),[prm.nUserPerGroup,prm.nGroup]).';
-glint = vec(pagenorm(pagemtimes(repmat(Wg',[1,1,prm.nLEOUser]),permute(Hgl,[1,3,2]))).^2);  % 计算GEO系统对LEO系统的干扰
-[lRate,lSE] = getLeoRate(prm,Hl,Wl,glint,0:5:20);
-[gminSE,gRate,gSE] = getGeoRate(prm,Hg,Wg,lgint,prm.snr);
+% lgint = reshape(sum(vecnorm(pagemtimes(pagectranspose(Hlg),Wl),2,2).^2,3),[prm.nUserPerGroup,prm.nGroup]).';
+% glint = vec(pagenorm(pagemtimes(repmat(Wg',[1,1,prm.nLEOUser]),permute(Hgl,[1,3,2]))).^2);  % 计算GEO系统对LEO系统的干扰
+% [lRate,lSE] = getLeoRate(prm,Hl,Wl,glint,0:5:20);
+% [gminSE,gRate,gSE] = getGeoRate(prm,Hg,Wg,lgint,prm.snr);
