@@ -5,6 +5,7 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
     Nlu = prm.nLEOUser;             % 提取LEO用户数
     Ngu = prm.nGEOUser;             % 提取GEO用户数
     snrdb = prm.snr;                % 提取LEO系统SNR
+    varrho = prm.sigmaHlgError2;    % 提取Hlg的误差水平
     tau = prm.sigmaPhaseNoise2;     % 提取相位噪声
     omega = exp(-prm.sigmaPhaseNoise2/2);
 
@@ -15,6 +16,8 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
     % LEO-LEO信道预处理  
     hres = reshape(hl,[Nt,1,Nlu,Nsat]);             % 重排LEO信道
     hresH = pagectranspose(hres);                   % 计算hres的共轭
+    %A = prm.sigmaHllError2*eye(Nt);                 % 计算CSI误差的二阶矩阵
+    %Hl = pagemtimes(hres,hresH)+repmat(A,[1,1,Nlu,Nsat]);         % 计算LEO信道的二阶统计信息
     A = exp(-tau)*(ones(Nt,Nt)-eye(Nt))+eye(Nt);    % 计算相位噪声二阶矩阵
     Hl = pagemtimes(hres,hresH).*repmat(A,[1,1,Nlu,Nsat]);         % 计算LEO信道的二阶统计信息
 
@@ -24,6 +27,7 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
     
     % 局部节点上传压缩信息φ
     HW = pagemtimes(pagectranspose(omega*hl),W);
+    %HW = pagemtimes(pagectranspose(hl),W);
     varphi = zeros(Nsat,Nlu);
     for c = 1:Nsat
         varphi(c,:) = diag(HW(:,:,c));
@@ -45,19 +49,21 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
     for t = 1:prm.iternum
         R0 = R;                                     % 更新上一次迭代的频谱效率R0
         % ------------分布式更新局部变量-----------
-        parfor c = 1:Nsat           
+        for c = 1:Nsat     
             hc = omega*hl(:,:,c);                         % 提取卫星c信道的一阶统计信息
+            %hc = hl(:,:,c);                         % 提取卫星c信道的一阶统计信息
             Hc = Hl(:,:,:,c);                       % 提取卫星c信道的二阶统计信息
             yc = Y(c,:).';
             alpha = vec(sqrt(1+gamma).*yc'.*(omega*hc));    % 获取卫星c的目标函数参数α
+            % alpha = vec(sqrt(1+gamma).*yc'.*(hc));    % 获取卫星c的目标函数参数α
             Omega = kron(sparse(eye(Nlu)),real(sum(reshape(vecnorm(Y).^2,[1,1,Nlu]).*Hc,3)));   % 获取卫星c的目标函数参数Ω
 
             % 通过ADMM方法求解多约束凸QCQP问题
-            wc = ADMM(Omega,alpha,hg(:,:,c),th);    % 卫星c的预编码器（向量形式）
+            wc = ADMM(Omega,alpha,hg(:,:,c),varrho,th);    % 卫星c的预编码器（向量形式）
             W(:,:,c) = reshape(wc,[Nt,Nlu]);        % 向量形式转换为矩阵形式
 
             % 局部节点上传压缩信息φ
-            HW(:,:,c) = omega*hl(:,:,c)'*W(:,:,c);
+            HW(:,:,c) = hl(:,:,c)'*W(:,:,c);
             varphi(c,:) = diag(HW(:,:,c));
         end
         % 局部节点上传压缩信息ψ
@@ -71,12 +77,13 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
         R = sum(log2(1+gamma));                                                     % 根据全局信息计算频谱效率
         obj = [obj,R];
     end
-    % disp(['DiFP_ADMM: R = ',num2str(R),' bps/Hz']);
+    disp(['DiFP_ADMM: R = ',num2str(R),' bps/Hz']);
+    disp(['Iteration:',num2str(t)]);
     % =====================================================================
 end
 
 %% 通过ADMM方法求解多约束凸QCQP问题
-function x = ADMM(A0,b0,h,t)
+function x = ADMM(A0,b0,h,varrho,t)
     rho = 0.1;                      % 惩罚因子，ρ越小越趋于目标的最小化；ρ越大越趋于共识变量一致性的满足
     N = length(b0);                 % 提取优化变量x的维度
     [~,m] = size(h);                % 提取干扰规避约束数量
@@ -94,7 +101,7 @@ function x = ADMM(A0,b0,h,t)
         % 更新 z
         for i = 1:m
             zeta = x - u(:,:,i);                    % 计算ζ
-            z(:,:,i) = QCQP_1(zeta,h(:,i),t(i));    % 根据QCQP-1程序计算z
+            z(:,:,i) = QCQP_1(zeta,h(:,i),varrho,t(i));    % 根据QCQP-1程序计算z
         end
         zeta = x - u(:,:,M);                        % 计算ζ
         z(:,:,M) = sqrt(t(end))*zeta/norm(zeta);    % 功率约束的z单独处理
@@ -106,10 +113,11 @@ function x = ADMM(A0,b0,h,t)
         end
         iter = iter + 1;            % 迭代次数加1
     end
+    disp(iter);
 end
 
 %% 通过KKT条件求解干扰规避的QCQP-1子问题
-function z = QCQP_1(zeta,h,c)
+function z = QCQP_1(zeta,h,varrho,c)
     n = length(h);                  % 提取h的维度，对应每个分块子阵的维度
     lambda = norm(h)^2;             % 计算hh'的最大特征值λ
     ZETA = reshape(zeta,n,[]);      
@@ -118,7 +126,11 @@ function z = QCQP_1(zeta,h,c)
     if (chi_norm) <= c              % 检查zeta是否能满足干扰阈值约束
         z = zeta;                   % 若是，则以zeta为解
     else
-        mu = (sqrt(chi_norm/c)-1)/lambda;    % 计算拉格朗日乘子μ
-        z = vec(ZETA-mu/(1+mu*lambda)*h*chi);              % 否则计算满足干扰阈值约束的最优解
+        %mu = (sqrt(chi_norm/c)-1)/lambda;    % 计算拉格朗日乘子μ
+        c1 = (1+varrho/lambda)*chi_norm;
+        c2 = varrho*(norm(ZETA,'fro')^2-chi_norm/lambda);
+        findmu = @(mu) c1/(1+mu*(lambda+varrho))^2 + c2/(1+mu*varrho)^2 - c;
+        mu = fzero(findmu,0);
+        z = vec(ZETA-h*chi/(varrho+lambda+1/mu))/(1+mu*varrho);              % 否则计算满足干扰阈值约束的最优解
     end
 end

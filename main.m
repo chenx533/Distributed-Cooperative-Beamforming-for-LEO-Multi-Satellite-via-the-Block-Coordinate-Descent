@@ -22,7 +22,9 @@ prm.nSatellites = 4;                                    % 卫星数量
 % prm.carrierFrequency = 2e9;                           % 载波频率为2GHz，S波段
 % prm.lambda = prm.lightSpeed/prm.carrierFrequency;     % 计算波长
 % prm.nTimeSamples = 1;                                 % 时间样本数为1
-prm.sigmaPhaseNoise2 = (10*pi/180)^2;                   % 相位噪声为2.55°
+% prm.sigmaHllError2 = 0.001;                           % LEO-LU信道误差水平
+prm.sigmaPhaseNoise2 = (15*pi/180)^2;                   % 相位噪声为10°
+prm.sigmaHlgError2 = 0.00025;                           % LEO-GU信道误差水平                              
 
 % LEO用户端接收参数
 prm.nRxAntennas = 1;                                  % 用户天线数量
@@ -50,7 +52,9 @@ Hg = Hgg;
 Hlg = Hlg(:,:,1:4);                                % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改
 
 %Wg = NEPvLSE(prm,Hgg,'LDD');
+tic;
 Wl = DiFP_ADMM(prm,Hl,Hlg);
+toc;
 %Wl = DiFP_NoSIA(prm,Hl);
 
 % lgint = reshape(sum(vecnorm(pagemtimes(pagectranspose(Hlg),Wl),2,2).^2,3),[prm.nUserPerGroup,prm.nGroup]).';
