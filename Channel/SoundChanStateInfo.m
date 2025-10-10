@@ -12,29 +12,37 @@
 
 % 最后修改日期：2024年3月3日
 % =========================================================================
-function csi = SoundChanStateInfo(prm,link,chanMatrix)
-    aod = zeros(1,prm.nUser);         % 记录用户方位角信息
-    zod = zeros(1,prm.nUser);         % 记录用户俯仰角信息
-    csi = zeros(prm.nTxRFchains,prm.nUser,prm.nSatellites);
-    for c = 1:prm.nSatellites
+function [Hll,Hlg] = SoundChanStateInfo(prm,ll_link,luChanMatrix,guChanMatrix)%(prm,link,chanMatrix)
+    Nlu = prm.nLeoUser;
+    Ngu = prm.nGeoGroup*prm.nUserGeoBeam;
+    Ns = prm.nLEOSat;
+    
+    aod = zeros(1,Nlu);         % 记录用户方位角信息
+    zod = zeros(1,Nlu);         % 记录用户俯仰角信息
+    Hll = zeros(Nlu,Nlu,Ns);
+    Hlg = zeros(Nlu,Ngu,Ns);
+    for c = 1:Ns
 
         % 转换到相控阵视角
-        for k = 1:prm.nUser
-            [aod(k),zod(k)]=glb2loc(link{k,c}.azimuth-180,-link{k,c}.elevation);
+        for k = 1:Nlu
+            [aod(k),zod(k)]=glb2loc(ll_link(c,k).AoA-180,-ll_link(c,k).EoA);
             if aod(k) > 180
                 aod(k) = aod(k)-360;
             end
         end
     
         % 根据阵列生成特定的波束成形权值计算函数
-        array = phased.URA('Size',[sqrt(prm.nTxAntennas) ...
-            sqrt(prm.nTxAntennas)],'ElementSpacing',prm.lambda/2);
+        array = phased.URA('Size',[sqrt(prm.leoNtx) ...
+            sqrt(prm.leoNtx)],'ElementSpacing',prm.lambda/2);
         steervec = phased.SteeringVector('SensorArray',array);  
         % 生成波束控制参数
         beamWeight = steervec(prm.carrierFrequency,[aod;zod]);  
     
-        csi(:,:,c) = beamWeight'*chanMatrix(:,:,c);        % 计算降维后的CSI
-        csi(:,:,c) = csi(:,:,c)./vecnorm(csi(:,:,c));      % 归一化信道
+        Hll(:,:,c) = beamWeight'*luChanMatrix(:,:,c);        % 计算降维后的LEO用户CSI
+        Hll(:,:,c) = Hll(:,:,c)./vecnorm(Hll(:,:,c));      % 归一化信道
+
+        Hlg(:,:,c) = beamWeight'*guChanMatrix(:,:,c);        % 计算降维后的LEO用户CSI
+        Hlg(:,:,c) = Hlg(:,:,c)./vecnorm(Hlg(:,:,c));      % 归一化信道
     end
 end
 

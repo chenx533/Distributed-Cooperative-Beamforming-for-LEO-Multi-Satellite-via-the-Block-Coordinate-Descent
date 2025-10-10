@@ -11,14 +11,13 @@
 
 % 最后修改日期：2024年3月3日
 % =========================================================================
-function chanMatrix = perfectChannelEstimate(prm,link)
+function chanMatrix = PerfectChannelEstimate(Nt,Nu,Ns,link)
     % 内存预分配，三个维度分别对应发射天线，用户数，卫星数
-    chanMatrix = zeros(prm.nTxAntennas,prm.nUser,prm.nSatellites);
-    for c = 1:prm.nSatellites
-        for k = 1:prm.nUser
+    chanMatrix = zeros(Nt,Nu,Ns);
+    for c = 1:Ns
+        for k = 1:Nu
             % 将chanResponse的数据转换为信道矩阵的形式
-            chanMatrix(:,k,c) = reshape(link{k,c}.chanResponse(1,1,:), ...
-                prm.nTxAntennas,prm.nRxAntennas).';
+            chanMatrix(:,k,c) = reshape(link(c,k).chanResponse(1,1,:), Nt,1).';
         end
     end
 end

@@ -1,33 +1,36 @@
 clear all;
 clc;
 
-Monte = 8;
-th = 0.01:0.02:0.15;
+Monte = 256;
+th = 0.01:0.02:0.15;%th = 0.05:0.05:0.5;
 lSE = zeros(length(th),3,Monte);
 gSE = zeros(length(th),3,Monte);
+% LEO星地信道参数
 prm.sigmaPhaseNoise2 = (10*pi/180)^2;                   % 相位噪声为2.55°
 prm.nSatellites = 4;                                    % 卫星数量
+% LEO用户端接收参数
 prm.nRxAntennas = 1;                                  % 用户天线数量
 prm.nLEOUser = 36;                                    % LEO用户数量
 prm.snr = 10;                                         % 信噪比 (SNR)
+% GEO用户端接收参数
 prm.nGroup = 7;                                       % GEO多播组数量
 prm.nUserPerGroup = 5;                                % 每GEO多播组用户数量
 prm.nGEOUser = prm.nGroup*prm.nUserPerGroup;                                    % GEO用户数量
+% LEO卫星发射机参数
 prm.nTxRFchains = prm.nLEOUser;                       % 设置卫星发射机射频链路数，与用户数相同
 prm.nTxAntennas = 1024;                               % 设置卫星发射天线数，默认为1024
+% GEO卫星发射机参数
 prm.nReflector = 7;
 prm.xifit = 1.473;
 prm.iternum = 15;
 prm.siath = 0.04;                                     %系统间干扰阈值
 prm = repmat(prm,length(th),1);
-for t = 1:length(th)
-    prm(t).siath = th(t);
+for i=1:length(th)
+    prm(i).siath = th(i);
 end
 
-%% 绘制LEO和GEO系统速率随干扰阈值的变化
-
 parfor i = 1:Monte    
-    disp(i)
+    disp(i);
     chann = load("channMatrix_Monte_"+num2str(i)+".mat");
     Hl = chann.Hll(:,:,1:4);
     Hg = chann.Hgg;
@@ -53,7 +56,7 @@ parfor i = 1:Monte
         lgint1 = reshape(sum(vecnorm(pagemtimes(pagectranspose(Hlg),Wl1),2,2).^2,3),[prm(t).nUserPerGroup,prm(t).nGroup]).';
         lgint2 = reshape(sum(vecnorm(pagemtimes(pagectranspose(Hlg),Wl2),2,2).^2,3),[prm(t).nUserPerGroup,prm(t).nGroup]).';
         lgint3 = reshape(sum(vecnorm(pagemtimes(pagectranspose(Hlg),Wl3),2,2).^2,3),[prm(t).nUserPerGroup,prm(t).nGroup]).';
-        
+
         [gminSE1,gRate1,gSE1] = getGeoRate(prm(t),Hg,Wg,lgint1,prm(t).snr);
         [gminSE2,gRate2,gSE2] = getGeoRate(prm(t),Hg,Wg,lgint2,prm(t).snr);
         [gminSE3,gRate3,gSE3] = getGeoRate(prm(t),Hg,Wg,lgint3,prm(t).snr);
