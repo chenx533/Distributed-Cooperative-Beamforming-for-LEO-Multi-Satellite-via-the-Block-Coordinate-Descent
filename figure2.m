@@ -14,18 +14,19 @@ prm.nTxAntennas = 1024;                               % 设置卫星发射天线
 prm.nReflector = 7;
 prm.xifit = 1.473;
 prm.iternum = 15;
-prm.siath = 0.04;                                     %系统间干扰阈值
+prm.siath = 0.1;                                     %系统间干扰阈值
 
 %% 绘制GEO系统速率随SNR的变化
-Monte = 100;
+Monte = 8;
 gSE = zeros(5,6);
-for i = 1:Monte
-    load("channMatrix_Monte_"+num2str(i)+".mat","Hlg","Hll","Hgg","Hgl");
-    Hl = Hll(:,:,1:4);
-    Hg = Hgg;
-    Hlg = Hlg(:,:,1:4);                                % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改
+parfor i = 1:Monte
+    disp(i);
+    chann = load("channMatrix_Monte_"+num2str(i)+".mat","Hlg","Hll","Hgg","Hgl");
+    Hl = chann.Hll(:,:,1:4);
+    Hg = chann.Hgg;
+    Hlg = chann.Hlg(:,:,1:4);                                % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改
 
-    Wg = NEPvLSE(prm,Hgg,'LDD');
+    Wg = NEPvLSE(prm,Hg,'LDD');
     
     Wl1 = DiFP_ADMM(prm,Hl,Hlg);
     Wl2 = CFP_ADMM(prm,Hl,Hlg);

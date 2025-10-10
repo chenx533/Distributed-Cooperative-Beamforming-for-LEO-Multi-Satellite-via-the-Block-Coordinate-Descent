@@ -1,8 +1,8 @@
 clear all;
 clc;
 
-prm.nSatellites = 4;                                    % 卫星数量
-prm.sigmaPhaseNoise2 = (10*pi/180)^2;                   % 相位噪声为2.55°
+prm.nSatellites = 4;                                  % 卫星数量
+prm.sigmaPhaseNoise2 = (10*pi/180)^2;                 % 相位噪声为2.55°
 prm.nRxAntennas = 1;                                  % 用户天线数量
 prm.nLEOUser = 36;                                    % LEO用户数量
 prm.snr = 10;                                         % 信噪比 (SNR)
@@ -14,18 +14,20 @@ prm.nTxAntennas = 1024;                               % 设置卫星发射天线
 prm.nReflector = 7;
 prm.xifit = 1.473;
 prm.iternum = 15;
-prm.siath = 0.04;                                     %系统间干扰阈值
+prm.siath = 0.1;                                     %系统间干扰阈值
 
 %% 绘制LEO系统速率随SNR的变化
-Monte = 10;
+Monte = 100;
 lSE = zeros(5,6);
-for i = 1:Monte
-    load("channMatrix_Monte_"+num2str(i)+".mat");
-    Hl = Hll(:,:,1:4);
-    Hg = Hgg;
-    Hlg = Hlg(:,:,1:4);                                % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改
+parfor i = 1:Monte
+    disp(i);
+    chann = load("channMatrix_Monte_"+num2str(i)+".mat");
+    Hl = chann.Hll(:,:,1:4);
+    Hg = chann.Hgg;
+    Hlg = chann.Hlg(:,:,1:4);                                % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改
+    Hgl = chann.Hgl;
     
-    Wg = NEPvLSE(prm,Hgg,'LDD');
+    Wg = NEPvLSE(prm,Hg,'LDD');
     
     Wl1 = DiFP_NoSIA(prm,Hl);
     Wl2 = CFP_NoSIA(prm,Hl);

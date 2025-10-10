@@ -59,7 +59,7 @@ function W = NCFP_ADMM(prm,hl,hg)
         end
         W(:,:,c) = Wc;
     end
-    disp(['NCFP_ADMM: R = ',num2str(R),' bps/Hz']);
+    % disp(['NCFP_ADMM: R = ',num2str(R),' bps/Hz']);
 end
 
 %% 通过ADMM方法求解多约束凸QCQP问题

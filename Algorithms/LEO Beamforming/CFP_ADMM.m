@@ -68,7 +68,7 @@ function W = CFP_ADMM(prm,hl,hg)
         Y = (sqrt(1+gamma)./(sum(psi) + sigma2)).*varphi;                           % 根据全局信息计算辅助变量Y
         R = sum(log2(1+gamma));                                                     % 根据全局信息计算频谱效率
     end
-    disp(['CFP_ADMM: R = ',num2str(R),' bps/Hz']);
+    % disp(['CFP_ADMM: R = ',num2str(R),' bps/Hz']);
     % =====================================================================
 end
 

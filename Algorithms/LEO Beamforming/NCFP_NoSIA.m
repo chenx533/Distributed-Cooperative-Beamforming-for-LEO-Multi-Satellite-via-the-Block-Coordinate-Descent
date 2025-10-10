@@ -57,7 +57,7 @@ function W = NCFP_NoSIA(prm,h)
         end
         W(:,:,c) = Wc;
     end
-    disp(['NCFP_NoSIA: R = ',num2str(R),' bps/Hz']);
+    % disp(['NCFP_NoSIA: R = ',num2str(R),' bps/Hz']);
 end
 
 %% 通过对偶上升法求解功率约束的QCQP-1子问题
