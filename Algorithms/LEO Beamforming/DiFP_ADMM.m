@@ -49,7 +49,7 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
     for t = 1:prm.iternum
         R0 = R;                                     % 更新上一次迭代的频谱效率R0
         % ------------分布式更新局部变量-----------
-        for c = 1:Nsat     
+        parfor c = 1:Nsat     
             hc = omega*hl(:,:,c);                         % 提取卫星c信道的一阶统计信息
             %hc = hl(:,:,c);                         % 提取卫星c信道的一阶统计信息
             Hc = Hl(:,:,:,c);                       % 提取卫星c信道的二阶统计信息
@@ -59,7 +59,7 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
             Omega = kron(sparse(eye(Nlu)),real(sum(reshape(vecnorm(Y).^2,[1,1,Nlu]).*Hc,3)));   % 获取卫星c的目标函数参数Ω
 
             % 通过ADMM方法求解多约束凸QCQP问题
-            wc = ADMM(Omega,alpha,hg(:,:,c),varrho,th);    % 卫星c的预编码器（向量形式）
+            wc = ADMM(Omega,alpha,hg(:,:,c),varrho,th,t);    % 卫星c的预编码器（向量形式）
             W(:,:,c) = reshape(wc,[Nt,Nlu]);        % 向量形式转换为矩阵形式
 
             % 局部节点上传压缩信息φ
@@ -83,8 +83,8 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
 end
 
 %% 通过ADMM方法求解多约束凸QCQP问题
-function x = ADMM(A0,b0,h,varrho,t)
-    rho = 0.1;                      % 惩罚因子，ρ越小越趋于目标的最小化；ρ越大越趋于共识变量一致性的满足
+function x = ADMM(A0,b0,h,varrho,t,out_iter)
+    rho = 0.02;                      % 惩罚因子，ρ越小越趋于目标的最小化；ρ越大越趋于共识变量一致性的满足
     N = length(b0);                 % 提取优化变量x的维度
     [~,m] = size(h);                % 提取干扰规避约束数量
     M = m + 1;                      % 总的约束数量需增加1（功率约束）
@@ -108,7 +108,7 @@ function x = ADMM(A0,b0,h,varrho,t)
         % 更新 u
         u = u + z - x;
         %-----------------迭代停止条件----------------
-        if (norm(sum(z-x,3))<1e-2) || (iter>600)    % 若z和x达到共识或迭代次数超过上限
+        if (norm(sum(z-x,3))<1e-2) || (iter>3*out_iter.^2+50)    % 若z和x达到共识或迭代次数超过上限floor(1.55^out_iter)+50 3*out_iter.^2+50
             break;                  % 跳出ADMM迭代
         end
         iter = iter + 1;            % 迭代次数加1

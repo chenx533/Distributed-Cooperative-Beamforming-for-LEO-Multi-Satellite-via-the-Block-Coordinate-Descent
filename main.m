@@ -1,6 +1,7 @@
 clear all;
 clc;
 
+rng(78);
 % prm.earthRadius = physconst('EarthRadius');           % 地球半径
 % prm.lightSpeed = physconst('LightSpeed');             % 光速
 % prm.startTime = datetime(2023,10,8,12,00,0);          % 起始时间为2023年10月8日12:00:00 UTC
@@ -8,7 +9,7 @@ clc;
 % prm.observeTime = datetime(2023,10,8,14,32,38);       % 观测时间为2023年10月8日14:32:38 UTC
 % prm.satSpeed = 7562.2;                                % 卫星运行速度为7562.2m/s
 % prm.satHeight = 600000;                               % 卫星轨道高度为600km
-prm.nSatellites = 4;                                    % 卫星数量
+prm.nSatellites = 18;                                    % 卫星数量
 
 % 产生多卫星场景
 % prm.scenario = satelliteScenario(prm.startTime,prm.stopTime,1); % 场景采样间隔1s
@@ -24,7 +25,7 @@ prm.nSatellites = 4;                                    % 卫星数量
 % prm.nTimeSamples = 1;                                 % 时间样本数为1
 % prm.sigmaHllError2 = 0.001;                           % LEO-LU信道误差水平
 prm.sigmaPhaseNoise2 = (15*pi/180)^2;                   % 相位噪声为10°
-prm.sigmaHlgError2 = 0.00025;                           % LEO-GU信道误差水平                              
+prm.sigmaHlgError2 = 0.0025;                           % LEO-GU信道误差水平                              
 
 % LEO用户端接收参数
 prm.nRxAntennas = 1;                                  % 用户天线数量
@@ -44,20 +45,25 @@ prm.nTxAntennas = 1024;                               % 设置卫星发射天线
 prm.nReflector = 7;
 prm.xifit = 1.473;
 prm.iternum = 15;
-prm.siath = 0.04;
+prm.siath = 0.1;
 
-load("channMatrix_Monte_1.mat","Hlg","Hll","Hgg","Hgl");
-Hl = Hll(:,:,1:4);
+load("20LEO_36LU_35GU_7_5/channMatrix_Monte_1.mat","Hlg","Hll","Hgg","Hgl");
+Hl = Hll(:,:,1:18);
 Hg = Hgg;
-Hlg = Hlg(:,:,1:4);                                % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改
+Hlg = Hlg(:,:,1:18);                                % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改
 
-%Wg = NEPvLSE(prm,Hgg,'LDD');
-tic;
-Wl = DiFP_ADMM(prm,Hl,Hlg);
-toc;
-%Wl = DiFP_NoSIA(prm,Hl);
+Hl(isnan(Hl)) = 0;
+Hlg(isnan(Hlg)) = 0;
 
-% lgint = reshape(sum(vecnorm(pagemtimes(pagectranspose(Hlg),Wl),2,2).^2,3),[prm.nUserPerGroup,prm.nGroup]).';
-% glint = vec(pagenorm(pagemtimes(repmat(Wg',[1,1,prm.nLEOUser]),permute(Hgl,[1,3,2]))).^2);  % 计算GEO系统对LEO系统的干扰
-% [lRate,lSE] = getLeoRate(prm,Hl,Wl,glint,0:5:20);
-% [gminSE,gRate,gSE] = getGeoRate(prm,Hg,Wg,lgint,prm.snr);
+Wg = NEPvLSE(prm,Hgg,'LDD');
+% tic;
+% Wl = DiFP_ADMM(prm,Hl,Hlg);
+% toc;
+tic
+Wl = DiFP_NoSIA(prm,Hl);
+toc
+
+lgint = reshape(sum(vecnorm(pagemtimes(pagectranspose(Hlg),Wl),2,2).^2,3),[prm.nUserPerGroup,prm.nGroup]).';
+glint = vec(pagenorm(pagemtimes(repmat(Wg',[1,1,prm.nLEOUser]),permute(Hgl,[1,3,2]))).^2);  % 计算GEO系统对LEO系统的干扰
+[lRate,lSE] = getLeoRate(prm,Hl,Wl,glint,0:5:20);
+[gminSE,gRate,gSE] = getGeoRate(prm,Hg,Wg,lgint,prm.snr);
