@@ -1,4 +1,4 @@
-function [Rate,SE] = getLeoRate(h,W,int,SNRdB)
+function [SE,Rate] = getLeoRate(h,W,SNRdB,NameValue)
 % 该函数用于计算低轨卫星系统在协作非相干传输下的频谱效率性能
 % 输入：
 %       H —— LEO用户信道状态信息
@@ -6,6 +6,12 @@ function [Rate,SE] = getLeoRate(h,W,int,SNRdB)
 %       SNRdB —— 信噪比
 % 输出：Rate —— 每个用户的频谱效率
 %       SE —— LEO系统总频谱效率
+    arguments
+        h 
+        W 
+        SNRdB 
+        NameValue.interference double = 0
+    end
 
     [Nt,Nu,Nsat] = size(h);
     
@@ -29,7 +35,7 @@ function [Rate,SE] = getLeoRate(h,W,int,SNRdB)
     Rate = zeros(Nu,L);
     % 计算信干噪比和谱效
     for i=1:L
-        gamma(:,i) = (vecnorm(varphi).^2) ./ (sum(psi) -vecnorm(varphi).^2 + int.' + sigma2(i));    % 根据中间变量计算每用户信干噪比
+        gamma(:,i) = (vecnorm(varphi).^2) ./ (sum(psi) -vecnorm(varphi).^2 + NameValue.interference.' + sigma2(i));    % 根据中间变量计算每用户信干噪比
         Rate(:,i) = log2(1+gamma(:,i));                                                     % 根据中间变量计算每用户频谱效率
     end
     SE = sum(Rate);

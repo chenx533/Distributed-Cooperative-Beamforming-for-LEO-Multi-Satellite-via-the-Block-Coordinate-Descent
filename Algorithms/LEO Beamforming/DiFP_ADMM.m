@@ -8,6 +8,7 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
     varrho = prm.sigmaHlgError2;    % 提取Hlg的误差水平
     tau = prm.sigmaPhaseNoise2;     % 提取相位噪声
     omega = exp(-prm.sigmaPhaseNoise2/2);
+    iCSI = hl.*exp(1i*prm.phaseNoise*randn(size(hl)));  % 用于计算瞬时速率的真实瞬时CSI
 
     % 噪声、干扰阈值和功率上限
     sigma2 = (db2pow(snrdb))^(-1);                  % 提取噪声并转为线性记法
@@ -50,7 +51,7 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
     for t = 1:prm.iterNumDiFP
         R0 = R;                                     % 更新上一次迭代的频谱效率R0
         % ------------分布式更新局部变量-----------
-        parfor c = 1:Nsat     
+        for c = 1:Nsat     
             hc = omega*hl(:,:,c);                         % 提取卫星c信道的一阶统计信息
             %hc = hl(:,:,c);                         % 提取卫星c信道的一阶统计信息
             Hc = Hl(:,:,:,c);                       % 提取卫星c信道的二阶统计信息
@@ -76,7 +77,7 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
         gamma = (vecnorm(varphi).^2) ./ (sum(psi) -vecnorm(varphi).^2 + sigma2);    % 根据全局信息计算信干噪比
         Y = (sqrt(1+gamma)./(sum(psi) + sigma2)).*varphi;                           % 根据全局信息计算辅助变量Y
         R = sum(log2(1+gamma));                                                     % 根据全局信息计算频谱效率
-        obj = [obj,R];
+        obj = [obj,getLeoRate(iCSI,W,snrdb)];
         t = t + 1;
     end
     % disp(['DiFP_ADMM: R = ',num2str(R),' bps/Hz']);

@@ -2,8 +2,11 @@
 clear all;
 clc;
 
+Monte = 32;
+
 prm.nSatellites = 20;                                   % 卫星数量
-prm.sigmaPhaseNoise2 = (15*pi/180)^2;                   % 相位噪声为10°
+prm.sigmaPhaseNoise2 = (0*pi/180)^2;                   % 算法设定的相位噪声为15°
+prm.phaseNoise = 0;
 prm.nRxAntennas = 1;                                    % 用户天线数量
 prm.nLEOUser = 36;                                      % LEO用户数量
 prm.snr = 10;                                           % 信噪比 (SNR)
@@ -16,43 +19,59 @@ prm.nReflector = 7;
 prm.xifit = 1.473;
 prm.siath = 0.1;
 prm.sigmaHlgError2 = 0.00025;                           % LEO-GU信道误差水平
-% prm = repmat(prm,3,1);
-% for i=1:length(th)
-%     prm(i).sigmaPhaseNoise2 = th(i);
-% end
-
-Monte = 1;
 prm.iterNumDiFP = 16;
-obj = zeros(prm.iterNumDiFP+1,3,length(Monte));
-for i = 1:Monte
+SE = zeros(prm.iterNumDiFP+1,5,length(Monte));
+
+prm = repmat(prm,5);
+prm(1).phaseNoise = 0*pi/180;
+prm(1).sigmaPhaseNoise2 = (0*pi/180)^2;                   % 相位噪声为0°
+prm(2).phaseNoise = 15*pi/180;
+% 鲁棒设计
+prm(2).sigmaPhaseNoise2 = (15*pi/180)^2;                   % 相位噪声为0°
+prm(3).phaseNoise = 15*pi/180;
+prm(3).sigmaPhaseNoise2 = (0*pi/180)^2;                   % 相位噪声为0°
+prm(4).phaseNoise = 25*pi/180;
+% 鲁棒设计
+prm(4).sigmaPhaseNoise2 = (25*pi/180)^2;                   % 相位噪声为0°
+prm(5).phaseNoise = 25*pi/180;
+prm(5).sigmaPhaseNoise2 = (0*pi/180)^2;                   % 相位噪声为0°
+
+
+C = parallel.pool.Constant(prm);
+parfor i = 1:Monte
+    disp(i);
     chann = load("20LEO_36LU_35GU_7_5/channMatrix_Monte_"+num2str(i)+".mat");
     Hl = chann.Hll;
     Hlg = chann.Hlg;
+    obj = zeros(prm(1).iterNumDiFP+1,5);
 
-    % 计算1个多播组下的情况
-    % prm.nGEOUser = 5;
-    % Hlg = chann.Hlg(:,1:5,1:20);                        % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改
-    prm.sigmaPhaseNoise2 = (0*pi/180)^2;                   % 相位噪声为0°
-    [~,record] = DiFP_ADMM(prm,Hl,Hlg);
-    obj(:,1,i) = record;
+    % 完美CSI的情况
+    
+    [~,record] = DiFP_ADMM(prm(1),Hl,Hlg);
+    obj(:,1) = record;
 
-    % 计算4个多播组下的情况
-    % prm.nGEOUser = 20;
-    % Hlg = chann.Hlg(:,1:20,1:20);                       % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改
-    prm.sigmaPhaseNoise2 = (10*pi/180)^2;                   % 相位噪声为0°
-    [~,record] = DiFP_ADMM(prm,Hl,Hlg);
-    obj(:,2,i) = record;
 
-    % 计算7个多播组下的情况
-    % prm.nGEOUser = 35;
-    % Hlg = chann.Hlg(:,:,1:20);                          % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改
-    prm.sigmaPhaseNoise2 = (20*pi/180)^2;                   % 相位噪声为0°
-    [~,record] = DiFP_ADMM(prm,Hl,Hlg);
-    obj(:,3,i) = record;
+    % 计算CSI带10°相噪的情况
+    % 鲁棒设计
+    [~,record] = DiFP_ADMM(prm(2),Hl,Hlg);
+    obj(:,2) = record;
+    % 非鲁棒设计
+    [~,record] = DiFP_ADMM(prm(3),Hl,Hlg);
+    obj(:,3) = record;
+
+    % 计算CSI带20°相噪的情况
+    % 鲁棒设计
+    [~,record] = DiFP_ADMM(prm(4),Hl,Hlg);
+    obj(:,4) = record;
+    % 非鲁棒设计
+    [~,record] = DiFP_ADMM(prm(5),Hl,Hlg);
+    obj(:,5) = record;
+
+    SE(:,:,i) = obj;
 end
 
-obj = sum(obj,3)/Monte;
-createfigure3(0:1:prm.iterNumDiFP,obj);
+SE = sum(SE,3)/Monte;
+createfigure3(0:1:16,SE);
 
 %% 绘制收敛性能图
 function createfigure3(X1, YMatrix1)
@@ -71,12 +90,14 @@ function createfigure3(X1, YMatrix1)
     
     % 使用 plot 的矩阵输入创建多个 line 对象
     plot1 = plot(X1,YMatrix1,'Parent',axes1);
-    set(plot1(1),'DisplayName','1 GEO groups','Marker','*');
-    set(plot1(2),'DisplayName','4 GEO groups','Marker','o');
-    set(plot1(3),'DisplayName','7 GEO groups','Marker','diamond');
+    set(plot1(1),'DisplayName','No Phase Perturbations','Marker','.');
+    set(plot1(2),'DisplayName','Statistical CSI, $\varsigma = 10^{\circ}$','Marker','o','LineStyle','-');
+    set(plot1(3),'DisplayName','Non-Robust, $\varsigma = 10^{\circ}$','Marker','o','LineStyle','--');
+    set(plot1(4),'DisplayName','Statistical CSI, $\varsigma = 20^{\circ}$','Marker','diamond','LineStyle','-');
+    set(plot1(5),'DisplayName','Non-Robust, $\varsigma = 20^{\circ}$','Marker','diamond','LineStyle','--');
     
     % 创建 ylabel
-    ylabel({'Objective values'});
+    ylabel({'Sum Rate (bps/Hz)'});
     
     % 创建 xlabel
     xlabel({'Iteration number'});
@@ -88,5 +109,5 @@ function createfigure3(X1, YMatrix1)
     set(axes1,'GridAlpha',0.4,'GridLineStyle',':');
     % 创建 legend
     legend1 = legend(axes1,'show');
-    set(legend1,'Position',[0.647023807241803 0.206507933783153 0.228214288984026 0.12619047891526]);
+    set(legend1,'Position',[0.647023807241803 0.206507933783153 0.228214288984026 0.12619047891526],'Interpreter','latex');
 end

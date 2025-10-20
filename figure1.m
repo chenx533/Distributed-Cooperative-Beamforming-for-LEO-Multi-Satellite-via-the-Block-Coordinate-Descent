@@ -9,12 +9,12 @@ prm.snr = 10;                                         % 信噪比 (SNR)
 prm.nGroup = 7;                                       % GEO多播组数量
 prm.nUserPerGroup = 5;                                % 每GEO多播组用户数量
 prm.nGEOUser = prm.nGroup*prm.nUserPerGroup;                                    % GEO用户数量
-prm.nTxRFchains = prm.nLEOUser;                       % 设置卫星发射机射频链路数，与用户数相同
+prm.nTxRFchains = 37;                       % 设置卫星发射机射频链路数，与用户数相同
 prm.nTxAntennas = 1024;                               % 设置卫星发射天线数，默认为1024
 prm.nReflector = 7;
 prm.xifit = 1.473;
 prm.iternum = 15;
-prm.siath = 0.1;                                     %系统间干扰阈值
+prm.siath = 0.1;                                      %系统间干扰阈值
 
 %% 绘制LEO系统速率随SNR的变化
 Monte = 100;
