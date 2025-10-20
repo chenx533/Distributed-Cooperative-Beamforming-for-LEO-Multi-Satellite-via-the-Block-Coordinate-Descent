@@ -14,7 +14,7 @@ function W = NCFP_NoSIA(prm,h)
     S = zeros(size(H));
     for i = 1:Nu
         for j = 1:Nsat
-            S(:,:,i,j) = chol(real(H(:,:,i,j)));
+            S(:,:,i,j) = chol(real(H(:,:,i,j)+eps*eye(Nt)));
         end
     end
     I = sparse(eye(Nu));                            % 初始化稀疏单位矩阵

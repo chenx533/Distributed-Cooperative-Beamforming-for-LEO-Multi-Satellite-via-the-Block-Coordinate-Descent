@@ -36,7 +36,9 @@ function W = DiFP_NoSIA(prm,h)
 
     % ============================FP迭代更新================================
     R0 = -0.5;
-    while (R-R0) > 0.5
+    t=0;
+    %while (R-R0) > 0.2
+    for t = 1:prm.iterNumDiFP
         R0 = R;                                      % 更新上一次迭代的频谱效率R0
         % ------------分布式更新局部变量-----------
         parfor c = 1:Nsat
@@ -63,8 +65,10 @@ function W = DiFP_NoSIA(prm,h)
         gamma = (vecnorm(varphi).^2) ./ (sum(psi) - vecnorm(varphi).^2 + sigma2);    % 根据全局信息计算信干噪比
         Y = (sqrt(1+gamma)./(sum(psi) + sigma2)).*varphi;                           % 根据全局信息计算辅助变量Y
         R = sum(log2(1+gamma));                                                     % 根据全局信息计算频谱效率
+        t = t + 1;
     end
-    disp(['DiFP_NoSIA: R = ',num2str(R),' bps/Hz']);
+    % disp(['DiFP_NoSIA: R = ',num2str(R),' bps/Hz']);
+    % disp(['Iteration:',num2str(t)]);
     % =====================================================================
 end
 

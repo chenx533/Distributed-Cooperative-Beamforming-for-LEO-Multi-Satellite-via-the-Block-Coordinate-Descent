@@ -15,7 +15,7 @@ function W = NCFP_ADMM(prm,hl,hg)
     S = zeros(size(Hl));
     for i = 1:Nlu
         for j = 1:Nsat
-            S(:,:,i,j) = chol(real(Hl(:,:,i,j)));
+            S(:,:,i,j) = chol(real(Hl(:,:,i,j)+eps*eye(Nt)));
         end
     end
     I = sparse(eye(Nlu));                            % 初始化稀疏单位矩阵

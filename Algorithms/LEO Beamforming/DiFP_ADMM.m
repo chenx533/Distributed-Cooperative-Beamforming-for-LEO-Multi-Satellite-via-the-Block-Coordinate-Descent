@@ -45,8 +45,9 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
     
     % ============================FP迭代更新================================
     R0 = -0.5;                                      % 初始频谱效率（为了保证初始值与第一轮迭代的差大于阈值，将其设置为负数）
-    % while (R-R0) > 0.5
-    for t = 1:prm.iternum
+    t = 0;
+    % while (R-R0) > 0.2
+    for t = 1:prm.iterNumDiFP
         R0 = R;                                     % 更新上一次迭代的频谱效率R0
         % ------------分布式更新局部变量-----------
         parfor c = 1:Nsat     
@@ -63,7 +64,7 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
             W(:,:,c) = reshape(wc,[Nt,Nlu]);        % 向量形式转换为矩阵形式
 
             % 局部节点上传压缩信息φ
-            HW(:,:,c) = hl(:,:,c)'*W(:,:,c);
+            HW(:,:,c) = hc'*W(:,:,c);
             varphi(c,:) = diag(HW(:,:,c));
         end
         % 局部节点上传压缩信息ψ
@@ -76,9 +77,10 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
         Y = (sqrt(1+gamma)./(sum(psi) + sigma2)).*varphi;                           % 根据全局信息计算辅助变量Y
         R = sum(log2(1+gamma));                                                     % 根据全局信息计算频谱效率
         obj = [obj,R];
+        t = t + 1;
     end
-    disp(['DiFP_ADMM: R = ',num2str(R),' bps/Hz']);
-    disp(['Iteration:',num2str(t)]);
+    % disp(['DiFP_ADMM: R = ',num2str(R),' bps/Hz']);
+    % disp(['Iteration:',num2str(t)]);
     % =====================================================================
 end
 
@@ -108,12 +110,12 @@ function x = ADMM(A0,b0,h,varrho,t,out_iter)
         % 更新 u
         u = u + z - x;
         %-----------------迭代停止条件----------------
-        if (norm(sum(z-x,3))<1e-2) || (iter>3*out_iter.^2+50)    % 若z和x达到共识或迭代次数超过上限floor(1.55^out_iter)+50 3*out_iter.^2+50
+        if (norm(sum(z-x,3))<1e-2) || (iter>600)    % 若z和x达到共识或迭代次数超过上限floor(1.55^out_iter)+50    3*out_iter.^2+50
             break;                  % 跳出ADMM迭代
         end
         iter = iter + 1;            % 迭代次数加1
     end
-    disp(iter);
+    % disp(iter);
 end
 
 %% 通过KKT条件求解干扰规避的QCQP-1子问题
