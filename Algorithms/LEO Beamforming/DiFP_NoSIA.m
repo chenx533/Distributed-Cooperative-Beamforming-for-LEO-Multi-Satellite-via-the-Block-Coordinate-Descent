@@ -1,4 +1,4 @@
-function W = DiFP_NoSIA(prm,h)
+function [W,obj] = DiFP_NoSIA(prm,h)
     % ========================参数提取和预处理===============================
     Nt = prm.nTxRFchains;                           % 提取天线数
     Nsat = prm.nSatellites;                         % 提取卫星数
@@ -7,6 +7,7 @@ function W = DiFP_NoSIA(prm,h)
     Pmax = 1*Nu;                                    % 设置最大发射功率
     tau = prm.sigmaPhaseNoise2;                     % 提取相位噪声
     omega = exp(-prm.sigmaPhaseNoise2/2);
+    iCSI = h.*exp(1i*prm.phaseNoise*randn(size(h)));  % 用于计算瞬时速率的真实瞬时CSI
 
     % LEO-LEO信道预处理
     hres = reshape(h,[Nt,1,Nu,Nsat]);               % 重排LEO信道
@@ -33,6 +34,7 @@ function W = DiFP_NoSIA(prm,h)
     gamma = (vecnorm(varphi).^2) ./ (sum(psi) -vecnorm(varphi).^2 + sigma2);    % 根据全局信息计算信干噪比
     Y = (sqrt(1+gamma)./(sum(psi) + sigma2)).*varphi;                           % 根据全局信息计算辅助变量Y
     R = sum(log2(1+gamma));                                                     % 根据全局信息计算频谱效率
+    obj = R;
 
     % ============================FP迭代更新================================
     R0 = -0.5;
@@ -41,7 +43,7 @@ function W = DiFP_NoSIA(prm,h)
     for t = 1:prm.iterNumDiFP
         R0 = R;                                      % 更新上一次迭代的频谱效率R0
         % ------------分布式更新局部变量-----------
-        parfor c = 1:Nsat
+        for c = 1:Nsat
             hc = omega*h(:,:,c);                          % 提取卫星c信道的一阶统计信息
             Hc = H(:,:,:,c);                        % 提取卫星c信道的二阶统计信息
             yc = Y(c,:).';
@@ -65,6 +67,7 @@ function W = DiFP_NoSIA(prm,h)
         gamma = (vecnorm(varphi).^2) ./ (sum(psi) - vecnorm(varphi).^2 + sigma2);    % 根据全局信息计算信干噪比
         Y = (sqrt(1+gamma)./(sum(psi) + sigma2)).*varphi;                           % 根据全局信息计算辅助变量Y
         R = sum(log2(1+gamma));                                                     % 根据全局信息计算频谱效率
+        obj = [obj,getLeoRate(iCSI,W,prm.snr)];
         t = t + 1;
     end
     % disp(['DiFP_NoSIA: R = ',num2str(R),' bps/Hz']);

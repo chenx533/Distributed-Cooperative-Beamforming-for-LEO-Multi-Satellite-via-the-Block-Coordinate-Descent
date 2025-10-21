@@ -2,7 +2,7 @@
 clear all;
 clc;
 
-Monte = 32;
+Monte = 100;
 
 prm.nSatellites = 20;                                   % 卫星数量
 prm.sigmaPhaseNoise2 = (0*pi/180)^2;                   % 算法设定的相位噪声为15°
