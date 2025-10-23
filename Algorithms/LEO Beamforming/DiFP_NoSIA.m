@@ -1,8 +1,9 @@
 function [W,obj] = DiFP_NoSIA(prm,h)
     % ========================参数提取和预处理===============================
-    Nt = prm.nTxRFchains;                           % 提取天线数
-    Nsat = prm.nSatellites;                         % 提取卫星数
-    Nu = prm.nLEOUser;                              % 提取LEO用户数
+    [Nt,Nu,Nsat] = size(h);
+    % Nt = prm.nTxRFchains;                           % 提取天线数
+    % Nsat = prm.nSatellites;                         % 提取卫星数
+    % Nu = prm.nLEOUser;                              % 提取LEO用户数
     sigma2 = (db2pow(prm.snr))^(-1);                % 提取噪声并转为线性记法
     Pmax = 1*Nu;                                    % 设置最大发射功率
     tau = prm.sigmaPhaseNoise2;                     % 提取相位噪声

@@ -1,9 +1,11 @@
 function [W,obj] = DiFP_ADMM(prm,hl,hg)
     % ========================参数提取和预处理===============================
-    Nt = prm.nTxRFchains;           % 提取天线数
-    Nsat = prm.nSatellites;         % 提取卫星数
-    Nlu = prm.nLEOUser;             % 提取LEO用户数
-    Ngu = prm.nGEOUser;             % 提取GEO用户数
+    [Nt,Nlu,Nsat] = size(hl);
+    % Nt = prm.nTxRFchains;           % 提取天线数
+    % Nsat = prm.nSatellites;         % 提取卫星数
+    % Nlu = prm.nLEOUser;             % 提取LEO用户数
+    Ngu = size(hg,2);
+    % Ngu = prm.nGEOUser;             % 提取GEO用户数
     snrdb = prm.snr;                % 提取LEO系统SNR
     varrho = prm.sigmaHlgError2;    % 提取Hlg的误差水平
     tau = prm.sigmaPhaseNoise2;     % 提取相位噪声
