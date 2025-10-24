@@ -53,7 +53,7 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
     for t = 1:prm.iterNumDiFP
         R0 = R;                                     % 更新上一次迭代的频谱效率R0
         % ------------分布式更新局部变量-----------
-        for c = 1:Nsat     
+        parfor c = 1:Nsat     
             hc = omega*hl(:,:,c);                         % 提取卫星c信道的一阶统计信息
             %hc = hl(:,:,c);                         % 提取卫星c信道的一阶统计信息
             Hc = Hl(:,:,:,c);                       % 提取卫星c信道的二阶统计信息
@@ -63,7 +63,12 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
             Omega = kron(sparse(eye(Nlu)),real(sum(reshape(vecnorm(Y).^2,[1,1,Nlu]).*Hc,3)));   % 获取卫星c的目标函数参数Ω
 
             % 通过ADMM方法求解多约束凸QCQP问题
-            wc = ADMM(Omega,alpha,hg(:,:,c),varrho,th,t);    % 卫星c的预编码器（向量形式）
+            [wc,obj_] = ADMM(Omega,alpha,hg(:,:,c),varrho,th,t);    % 卫星c的预编码器（向量形式）
+            if t == 5 && c == 1
+                disp(obj_);
+                s = struct("obj_",obj_);
+                save("Results/temp.mat","-fromstruct",s);
+            end
             W(:,:,c) = reshape(wc,[Nt,Nlu]);        % 向量形式转换为矩阵形式
 
             % 局部节点上传压缩信息φ
@@ -82,13 +87,13 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
         obj = [obj,getLeoRate(iCSI,W,snrdb)];
         t = t + 1;
     end
-    % disp(['DiFP_ADMM: R = ',num2str(R),' bps/Hz']);
-    % disp(['Iteration:',num2str(t)]);
+    disp(['DiFP_ADMM: R = ',num2str(R),' bps/Hz']);
+    disp(['Iteration:',num2str(t)]);
     % =====================================================================
 end
 
 %% 通过ADMM方法求解多约束凸QCQP问题
-function x = ADMM(A0,b0,h,varrho,t,out_iter)
+function [x,obj] = ADMM(A0,b0,h,varrho,t,out_iter)
     rho = 0.02;                      % 惩罚因子，ρ越小越趋于目标的最小化；ρ越大越趋于共识变量一致性的满足
     N = length(b0);                 % 提取优化变量x的维度
     [~,m] = size(h);                % 提取干扰规避约束数量
@@ -99,6 +104,7 @@ function x = ADMM(A0,b0,h,varrho,t,out_iter)
     z = zeros(N,1,M);               % 初始化z为全零
     u = zeros(N,1,M);               % 初始化u为全零
     iter = 0;                       % 初始迭代下标为0
+    obj = [];
     while (1)
         %------------------变量更新------------------
         % 更新 x
@@ -117,6 +123,7 @@ function x = ADMM(A0,b0,h,varrho,t,out_iter)
             break;                  % 跳出ADMM迭代
         end
         iter = iter + 1;            % 迭代次数加1
+        obj = [obj,norm(sum(z-x,3))];
     end
     % disp(iter);
 end
