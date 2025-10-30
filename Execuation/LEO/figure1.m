@@ -21,7 +21,7 @@ Monte = 100;
 lSE = zeros(5,6);
 parfor i = 1:Monte
     disp(i);
-    chann = load("channMatrix_Monte_"+num2str(i)+".mat");
+    chann = load("20LEO_36LU_35GU_7_5/channMatrix_Monte_"+num2str(i)+".mat");
     Hl = chann.Hll(:,:,1:4);
     Hg = chann.Hgg;
     Hlg = chann.Hlg(:,:,1:4);                                % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改

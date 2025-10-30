@@ -1,6 +1,13 @@
-function [minSE,Rate,SE] = getGeoRate(prm,H,W,int,SNRdB)
+function [minSE,Rate,SE] = getGeoRate(prm,H,W,SNRdB,NameValue)
     % H：估计的信道状态信息矩阵，维度为[天线数×用户数×用户组数]
     % W：Nt×B，天线数×波束数
+    arguments
+        prm
+        H
+        W 
+        SNRdB 
+        NameValue.int double = zeros(size(H,3),size(H,2))
+    end
     
     [~,K,B] = size(H);
     Rate = zeros(K,B);
@@ -8,7 +15,7 @@ function [minSE,Rate,SE] = getGeoRate(prm,H,W,int,SNRdB)
         temp = abs(W'*H(:,:,i)).^2;
         desire = temp(i,:);
         interf = sum(temp)-desire;
-        Rate(:,i) = log2(1 + desire./(prm.xifit*(interf+int(i,:)+1/prm.snr))).';
+        Rate(:,i) = log2(1 + desire./(prm.xifit*(interf+NameValue.int(i,:)+1/prm.snr))).';
     end
     minSE = min(Rate);
     %SE = K*sum(minSE);
@@ -23,7 +30,7 @@ function [minSE,Rate,SE] = getGeoRate(prm,H,W,int,SNRdB)
             temp = abs(W'*H(:,:,i)).^2;
             desire = temp(i,:);
             interf = sum(temp)-desire;
-            SE(j) = SE(j)  + K*min(log2(1 + desire./(prm.xifit*(interf+int(i,:)+1/snr(j)))));
+            SE(j) = SE(j)  + K*min(log2(1 + desire./(prm.xifit*(interf+NameValue.int(i,:)+1/snr(j)))));
         end
     end
 

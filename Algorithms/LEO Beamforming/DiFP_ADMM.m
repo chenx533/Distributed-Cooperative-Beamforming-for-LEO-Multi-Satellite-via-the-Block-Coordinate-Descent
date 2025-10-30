@@ -63,12 +63,13 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg)
             Omega = kron(sparse(eye(Nlu)),real(sum(reshape(vecnorm(Y).^2,[1,1,Nlu]).*Hc,3)));   % 获取卫星c的目标函数参数Ω
 
             % 通过ADMM方法求解多约束凸QCQP问题
-            [wc,obj_] = ADMM(Omega,alpha,hg(:,:,c),varrho,th,t);    % 卫星c的预编码器（向量形式）
-            if t == 5 && c == 1
-                disp(obj_);
-                s = struct("obj_",obj_);
-                save("Results/temp.mat","-fromstruct",s);
-            end
+            wc = ADMM(Omega,alpha,hg(:,:,c),varrho,th,t);    % 卫星c的预编码器（向量形式）
+            % [wc,obj_] = ADMM(Omega,alpha,hg(:,:,c),varrho,th,t);    % 卫星c的预编码器（向量形式）
+            % if t == 5 && c == 1
+            %     disp(obj_);
+            %     s = struct("obj_",obj_);
+            %     save("Results/temp.mat","-fromstruct",s);
+            % end
             W(:,:,c) = reshape(wc,[Nt,Nlu]);        % 向量形式转换为矩阵形式
 
             % 局部节点上传压缩信息φ

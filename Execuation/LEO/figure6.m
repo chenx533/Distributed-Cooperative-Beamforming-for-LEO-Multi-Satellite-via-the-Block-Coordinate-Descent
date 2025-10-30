@@ -2,7 +2,7 @@
 clear all;
 clc;
 
-Monte = 100;
+Monte = 1;
 
 prm.nSatellites = 20;                                   % 卫星数量
 prm.sigmaPhaseNoise2 = (0*pi/180)^2;                   % 算法设定的相位噪声为15°
@@ -38,9 +38,9 @@ prm(5).sigmaPhaseNoise2 = (0*pi/180)^2;                   % 相位噪声为0°
 
 
 C = parallel.pool.Constant(prm);
-parfor i = 1:Monte
+for i = 1:Monte
     disp(i);
-    chann = load("20LEO_36LU_35GU_7_5/channMatrix_Monte_"+num2str(i)+".mat");
+    chann = load("Channel_Data/channMatrix_Monte_"+num2str(i)+".mat");%chann = load("20LEO_36LU_35GU_7_5/channMatrix_Monte_"+num2str(i)+".mat");
     Hl = chann.Hll;
     Hlg = chann.Hlg;
     obj = zeros(prm(1).iterNumDiFP+1,5);

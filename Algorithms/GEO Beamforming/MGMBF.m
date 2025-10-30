@@ -2,12 +2,12 @@ function W = MGMBF(prm,H)
 % 基于CCCP的多播波束成形算法
 
     % 参数提取和简化
-    Nt = prm.nTxAntennas;               % 天线数
+    Nt = prm.nReflector;                % 天线数
     B = prm.nGroup;                     % 多播组数
-    Nu = prm.nUser;                     % 用户数
+    Nu = prm.nUserPerGroup;             % 用户数
     sigma2 = (db2pow(prm.snr))^(-1);    % 噪声
-    th = 5;                             % SINR阈值（QoS约束）
-    Pt = 2;                             % 功率上限
+    th = 4;                             % SINR阈值（QoS约束）
+    Pt = 1;                             % 功率上限
     prm.xifit = 1.473;                      % 拟合因子
 
     % 辅助矩阵
@@ -43,11 +43,11 @@ function W = MGMBF(prm,H)
         nablaF = [nFW;nFgam];   % 更新一阶导数矩阵
 
         % CVX求解
-        tic
+        % tic
         cvx_clear;
         cvx_solver SeDuMi
         cvx_expert true;
-        cvx_begin
+        cvx_begin quiet
             variable W(Nt,B) complex
             variable sinr(B,1)
             maximize Nu*sum_log(1+sinr/prm.xifit)/log(2)
@@ -59,7 +59,7 @@ function W = MGMBF(prm,H)
                 % P1约束C5
                 sum_square_abs(vec(W)) <= Pt;
         cvx_end
-        toc
+        % toc
 
         if abs(sum_log(1+sinr/prm.xifit)-sum_log(1+sinr0/prm.xifit))<=0.1
             return

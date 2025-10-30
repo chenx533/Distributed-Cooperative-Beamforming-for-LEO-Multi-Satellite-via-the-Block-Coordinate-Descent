@@ -3,6 +3,7 @@ clc;
 
 prm.nSatellites = 20;                                  % 卫星数量
 prm.sigmaPhaseNoise2 = (10*pi/180)^2;                 % 相位噪声为2.55°
+prm.phaseNoise = 10;
 prm.sigmaHlgError2 = 0.000025;                        % LEO-GU 信道误差水平
 prm.nRxAntennas = 1;                                  % 用户天线数量
 prm.nLEOUser = 36;                                    % LEO用户数量
@@ -22,7 +23,7 @@ Monte = 1;
 gSE = zeros(5,7);
 for i = 1:Monte
     disp(i);
-    chann = load("Channel_Data/20LEO_36LU_35GU_7_5/channMatrix_Monte_"+num2str(i)+".mat","Hlg","Hll","Hgg","Hgl");
+    chann = load("Channel_Data/channMatrix_Monte_"+num2str(i)+".mat","Hlg","Hll","Hgg","Hgl");%20LEO_36LU_35GU_7_5/
     Hl = chann.Hll(:,:,:);
     Hg = chann.Hgg;
     Hlg = chann.Hlg(:,:,:);                                % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改

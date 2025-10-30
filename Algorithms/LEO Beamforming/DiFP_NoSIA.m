@@ -44,7 +44,7 @@ function [W,obj] = DiFP_NoSIA(prm,h)
     for t = 1:prm.iterNumDiFP
         R0 = R;                                      % 更新上一次迭代的频谱效率R0
         % ------------分布式更新局部变量-----------
-        for c = 1:Nsat
+        parfor c = 1:Nsat
             hc = omega*h(:,:,c);                          % 提取卫星c信道的一阶统计信息
             Hc = H(:,:,:,c);                        % 提取卫星c信道的二阶统计信息
             yc = Y(c,:).';

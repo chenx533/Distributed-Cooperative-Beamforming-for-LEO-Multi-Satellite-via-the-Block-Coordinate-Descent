@@ -32,13 +32,16 @@ function W = NEPvLSE(prm,H,PAalg)
     
     % 迭代求解
     w = randn(Nt*B,1,"like",1i);
-    t=0;
-    while (t < iter)
+    tnepv = 0;
+    %while (1)
+    for t = 1:iter
         w_1 = w;
         w = M(w)*w;
         %w = w/norm(w);
-        norm(w-w_1)/norm(w);    % 迭代变化情况
-        t = t+1;
+        tnepv = tnepv + 1;
+        % if norm(w-w_1)<0.1    % 迭代变化情况
+        %     break
+        % end
     end
     w = w/norm(w);
     W = reshape(w,[Nt,B]);
@@ -68,11 +71,11 @@ end
 
 function p = powerAllocate_CVX(prm,H)
     B = prm.nGroup;
-    p = 2*ones(B,1);
+    p = 1*ones(B,1);
     Pt = sum(p);
     Lambda = diag(diag(H));
     sigma2 = (db2pow(prm.snr))^(-1);
-    th = 5;
+    th = 4;
     y = sqrt(Lambda *p)./(prm.xifit*(H*p - Lambda *p + sigma2*ones(B,1)));
 
     while (1)
@@ -99,8 +102,9 @@ end
 function p = powerAllocate_WaterFilling(prm,H)
     B = prm.nGroup;
     sigma2 = (db2pow(prm.snr))^(-1);    % 噪声
-    Pt = 14;
-    th = 5;
+    p = 1*ones(B,1);              % 功率分配系数
+    Pt = sum(p);
+    th = 4;
     [hbb,ind] = sort(diag(H),'descend');
     lambda = prm.xifit*sigma2./hbb;
     tau = lambda*th;
@@ -121,12 +125,12 @@ end
 
 function p = powerAllocate_Lagrange(prm,H)
     B = prm.nGroup;             % 波束数量
-    p = 2*ones(B,1);              % 功率分配系数
+    p = 1*ones(B,1);              % 功率分配系数
     Pt = sum(p);
     lambda = ones(B,1);         % 初始拉格朗日乘子
     hbb = diag(H);              % 期望用户的信道
     sigma2 = (db2pow(prm.snr))^(-1);    % 噪声
-    th = 5;                   % SINR阈值
+    th = 4;                   % SINR阈值
 
     options = optimset('FunValCheck','off');
     

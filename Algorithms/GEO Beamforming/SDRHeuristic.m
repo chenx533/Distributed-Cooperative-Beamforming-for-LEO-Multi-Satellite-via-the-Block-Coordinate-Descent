@@ -1,33 +1,33 @@
 function w = SDRHeuristic(prm,H)
-    Nt = prm.nTxAntennas;
-    K = prm.nUser;
+    Nt = prm.nReflector;
+    K = prm.nUserPerGroup;
     M = prm.nGroup;
-    Pt = 2;
+    Pt = 1;
     delta = 0.1;
     sigma2 = (db2pow(prm.snr))^(-1);    % 噪声
     X = getChannelCorr(prm,H);    % 获取二阶信道矩阵，维度为[天线数×天线数×用户数×用户组数]
     [H_qos_des, H_qos_int] = getQoSChannMat(X);     % 生成便于CVX计算的信道矩阵
-    th = 5;
+    th = 4;
 
     w = 1*(1+1i)*eye(Nt,M);
     p0 = zeros(1,M);
     while(1)
     % for t = 1:prm.iternum 
         %-----------------------------计算γ--------------------------------
-        [minSE,Rate,~] = getSumRate(prm,H,w,prm.snr);
+        [minSE,Rate,~] = getGeoRate(prm,H,w,prm.snr);
         gamma = repelem(2.^(minSE)-1,K).';
         %-----------------------------求解w--------------------------------
-        tic
+        % tic
         cvx_clear
         cvx_solver SeDuMi
-        cvx_begin sdp
+        cvx_begin sdp quiet
             variable W(Nt,Nt,M) hermitian
             minimize trace(sum(W,3))
             subject to
                 real(H_qos_des*vec(W)) - prm.xifit*max(gamma,th).*(real(H_qos_int*vec(W)-H_qos_des*vec(W)) + sigma2) >= zeros(K*M,1);
                 W >= 0;
         cvx_end
-        toc
+        % toc
         w = recover_weight(W);
         %-----------------------------计算p--------------------------------
         p = vecnorm(w).^2;
@@ -62,8 +62,8 @@ function w = SDRHeuristic(prm,H)
 end
 
 function X = getChannelCorr(prm,H)
-    Nt = prm.nTxAntennas;
-    K = prm.nUser;
+    Nt = prm.nReflector;
+    K = prm.nUserPerGroup;
     M = prm.nGroup;
     X = zeros(Nt,Nt,K,M);
     for i = 1:M
