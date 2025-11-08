@@ -1,4 +1,4 @@
-function W = CFP_NoSIA(prm,hl)
+function W = CFP_NoSIA(prm,hl,NameValue)
 %CFP_NOSIA - 采用分布式分式规划框架和ADMM算法实现分布式波束成形权值计算
 %   此 MATLAB 函数针对信道矩阵 H 和给定的系统参数配置 prm，返回数字预编码权值 W，主要
 %   解决满足QoS约束和功率约束的频谱效率最大化问题
@@ -16,12 +16,23 @@ function W = CFP_NoSIA(prm,hl)
 %
 %   See also CFP_NOSIA, DIFP_ADMM, CFP_ADMM, NCFP_ADMM, NCFP_NOSIA
 
+    arguments
+        prm struct
+        hl (:,:,:) double
+        NameValue.loop {mustBeMember(NameValue.loop,["Threshold","MaxIteration"])} = "MaxIteration"
+    end
+
     % ============================参数提取==================================
     [Nt,Nu,Nsat] = size(hl);                    % 提取天线数/卫星数/LEO用户数
 
     Pmax = Nu;                      % 提取每卫星的最大发射功率并得到总的最大发射功率
     snrdb = prm.leosnr;                         % 提取LEO系统SNR
     tau = prm.leoPnVar;                         % 提取相位噪声
+    if NameValue.loop == "Threshold"
+        maxIter = 35;
+    else
+        maxIter = prm.iterNumDiFP;
+    end
 
     % ========================初始化&预计算所需变量===========================
     sigma2 = (db2pow(snrdb))^(-1);                          % 提取噪声并转为线性记法
@@ -56,9 +67,8 @@ function W = CFP_NoSIA(prm,hl)
     
     % ============================FP迭代更新================================
     R0 = -0.5;                                      % 初始频谱效率（为了保证初始值与第一轮迭代的差大于阈值，将其设置为负数）
-    while (R-R0) > 0.09          
-        R0 = R;                                     % 更新上一次迭代的频谱效率R0
-    % for t = 1:prm.iterNumDiFP
+    for t = 1:maxIter
+        R0 = R;
         Omega = zeros(Nt,Nt,Nsat);
         alpha = zeros(Nt,Nu,Nsat);
         for c = 1:Nsat
@@ -84,6 +94,9 @@ function W = CFP_NoSIA(prm,hl)
         gamma = (vecnorm(varphi).^2) ./ (sum(psi) -vecnorm(varphi).^2 + sigma2);    % 根据全局信息计算信干噪比
         Y = (sqrt(1+gamma)./(sum(psi) + sigma2)).*varphi;                           % 根据全局信息计算辅助变量Y
         R = sum(log2(1+gamma));                                                     % 根据全局信息计算频谱效率
+        if NameValue.loop  == "Threshold" && (R-R0) < 0.09          
+            break
+        end
     end
     disp(['CFP_NoSIA: R = ',num2str(R),' bps/Hz']);
     % =====================================================================

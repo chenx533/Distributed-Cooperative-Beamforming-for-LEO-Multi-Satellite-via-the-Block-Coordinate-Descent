@@ -40,8 +40,8 @@ function W = NCFP_ADMM(prm,hl,hg)
         Y = ((int+des+sigma2).^(-1)).'.*reshape(pagemtimes(Sc,Wcres),[Nt,Nlu]);
         R = sum(log2(1+gamma));
         R0 = -0.5;
-        while (R-R0) > 0.5
-        % for t = 1:15
+        % while (R-R0) > 0.5
+        for t = 1:15
             R0 = R;
             Omega = kron(I,sum(reshape(vecnorm(Y).^2,[1,1,Nlu]).*Hc,3));
             alpha = vec(permute(reshape(gamma,[1,1,Nlu]).*(pagemtimes(permute(Y',[3,2,1]),Sc)),[3,2,1])');
@@ -60,8 +60,8 @@ function W = NCFP_ADMM(prm,hl,hg)
         end
         W(:,:,c) = Wc;
     end
-    % disp(['NCFP_ADMM: R = ',num2str(R),' bps/Hz']);
-    disp('NCFP_ADMM')
+    R = getLeoRate(hl,W,snrdb);
+    disp(['NCFP_ADMM: R = ',num2str(R),' bps/Hz']);
 end
 
 %% 通过ADMM方法求解多约束凸QCQP问题

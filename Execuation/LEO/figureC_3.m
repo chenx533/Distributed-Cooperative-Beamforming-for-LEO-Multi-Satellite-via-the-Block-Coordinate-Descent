@@ -1,7 +1,7 @@
 clear all;
 clc;
 
-Monte = 100;
+Monte = 1;
 
 prm.nSatellites = 20;                                    % 卫星数量
 prm.nLEOUser = 36;                                      % LEO用户数量
@@ -35,9 +35,9 @@ th = [0.05,0.1,0.15];
 prm = repmat(prm,3);
 for i = 1:length(th) prm(i).siaTh = th(i); end
 
-parfor t = 1:Monte
+for t = 1:Monte
 
-    chann = load("20LEO_36LU_GU_7_5_54dBi/channMatrix_Monte_"+num2str(t)+".mat"); % 加载信道
+    chann = load("20LEO_36LU_GU_7_5/channMatrix_Monte_"+num2str(t)+".mat"); % 加载信道
     Hl = chann.Hll;
     Hlg = chann.Hlg;
 
@@ -56,6 +56,7 @@ parfor t = 1:Monte
     % aveInt(:,i) = mean(lgint);
 
 end
+save Results/autosave/figureC_3.mat;
 % createfigure5(maxInt,aveInt);
 
 

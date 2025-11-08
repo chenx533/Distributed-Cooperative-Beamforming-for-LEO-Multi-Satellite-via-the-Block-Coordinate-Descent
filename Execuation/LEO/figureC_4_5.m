@@ -1,7 +1,7 @@
 clear all;
 clc;
 
-Monte = 100;
+Monte = 1;
 th = 0.01:0.02:0.15;%th = 0.05:0.05:0.5;
 lSE = zeros(length(th),3,Monte);
 gSE = zeros(length(th),3,Monte);
@@ -37,9 +37,9 @@ for i=1:length(th)
     prm(i).siaTh = th(i);
 end
 
-parfor i = 1:Monte    
+for i = 1:Monte    
     disp(i);
-    chann = load("20LEO_36LU_GU_7_5_54dBi/channMatrix_Monte_"+num2str(i)+".mat");
+    chann = load("20LEO_36LU_GU_7_5/channMatrix_Monte_"+num2str(i)+".mat");
     Hl = chann.Hll;
     Hg = chann.Hgg;
     Hlg = chann.Hlg;                                % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改
@@ -77,5 +77,6 @@ parfor i = 1:Monte
     lSE(:,:,i) = lse;
     gSE(:,:,i) = gse;
 end
-lSE = sum(lSE,3)/Monte;
-gSE = sum(gSE,3)/Monte;
+avelSE = sum(lSE,3)/Monte;
+avegSE = sum(gSE,3)/Monte;
+save Results/autosave/figureC_4_5.mat;

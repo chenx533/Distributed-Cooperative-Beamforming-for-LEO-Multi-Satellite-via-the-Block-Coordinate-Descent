@@ -79,5 +79,9 @@ for i = 1:Monte
     end
     SE(:,:,i) = rate;
 end
-SE = sum(SE,3)/Monte;
-plot(SE);
+aveSE = sum(SE,3)/Monte;
+save Results/autosave/figureB_2.mat;
+
+figB_2 = figure;
+plot(aveSE);
+savefig(figB_2,'Results/autosave/figureB_2.fig');

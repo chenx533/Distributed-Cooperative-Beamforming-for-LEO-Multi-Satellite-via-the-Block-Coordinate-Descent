@@ -1,5 +1,5 @@
 %% figureB_1.m 评估 DiFP-NoSIA的频谱效率随外层FP迭代次数的变化
-% 打开DiFP-NoSIA算法的代码，确保FP外层迭代采用for循环
+% 打开DiFP-NoSIA算法的代码，确保FP外层迭代loop设置为“MaxIteration”模式
 % 运行方法：
 % 测试运行——将Monte参数改为1, parfor改为for，点击运行并等待出图即可
 % 蒙特卡洛运行——将Monte参数改为100, for改为parfor，点击运行并等待出图即可
@@ -39,7 +39,7 @@ prm(5).leoPnVar = (0*pi/180)^2;                   % 相位噪声为0°
 
 
 C = parallel.pool.Constant(prm);
-parfor i = 1:Monte
+for i = 1:Monte
     disp(i);
     chann = load(foldername+"/channMatrix_Monte_"+num2str(i)+".mat");
     Hl = chann.Hll;
@@ -71,11 +71,15 @@ parfor i = 1:Monte
     SE(:,:,i) = obj;
 end
 
-SE = sum(SE,3)/Monte;
-createfigure3(0:1:16,SE);
+ave_SE = sum(SE,3)/Monte;
+save Results/autosave/figureB_1.mat;
+
+figB_1 = createfigure3(0:1:16,ave_SE);
+savefig(figB_1,'Results/autosave/figureB_1.fig');
+
 
 %% 绘制收敛性能图
-function createfigure3(X1, YMatrix1)
+function figure1 = createfigure3(X1, YMatrix1)
     %CREATEFIGURE(X1, YMatrix1)
     %  X1:  plot x 数据的向量
     %  YMATRIX1:  plot y 数据的矩阵

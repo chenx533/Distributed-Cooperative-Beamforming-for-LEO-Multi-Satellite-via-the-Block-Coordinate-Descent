@@ -21,6 +21,7 @@ function [W,obj] = DiFP_NoSIA(prm,hl,NameValue)
         hl (:,:,:) double
         NameValue.iCSIeval logical = false
         NameValue.iCSI (:,:,:) double
+        NameValue.loop {mustBeMember(NameValue.loop,["Threshold","MaxIteration"])} = "MaxIteration"
     end
     % ============================参数提取==================================
     [Nt,Nu,Nsat] = size(hl);                    % 提取天线数/卫星数/LEO用户数
@@ -29,6 +30,11 @@ function [W,obj] = DiFP_NoSIA(prm,hl,NameValue)
     snrdb = prm.leosnr;                         % 提取LEO系统SNR
     tau = prm.leoPnVar;                         % 提取相位噪声
     pn = prm.leoPN;                             % 提取相位噪声
+    if NameValue.loop == "Threshold"
+        maxIter = 35;
+    else
+        maxIter = prm.iterNumDiFP;
+    end
     
     % ========================初始化&预计算所需变量===========================
     sigma2 = (db2pow(snrdb))^(-1);              % 提取噪声并转为线性记法
@@ -65,10 +71,9 @@ function [W,obj] = DiFP_NoSIA(prm,hl,NameValue)
     obj = R;                                                            % 外层迭代记录变量
 
     % ============================FP迭代更新================================
-    R0 = -0.5;
-    while (R-R0) > 0.1
-        R0 = R;                                                       % 更新上一次迭代的频谱效率R0
-    % for t = 1:prm.iterNumDiFP
+    R0 = -0.5;                                                    % 更新上一次迭代的频谱效率R0
+    for t = 1:maxIter
+        R0 = R;
         % ------------分布式更新局部变量-----------
         Ynorm = reshape(vecnorm(Y).^2,[1,1,Nu]);
         parfor c = 1:Nsat
@@ -99,6 +104,9 @@ function [W,obj] = DiFP_NoSIA(prm,hl,NameValue)
         Y = (sqrt(1+gamma)./(sum(psi) + sigma2)).*varphi;                           % 根据全局信息计算辅助变量Y
         R = sum(log2(1+gamma));                                                     % 根据全局信息计算频谱效率
         if NameValue.iCSIeval; obj = [obj,getLeoRate(iCSI,W,snrdb)]; end
+        if NameValue.loop == "Threshold" && (R-R0) < 0.1
+            break
+        end
     end
     disp(['DiFP_NoSIA: R = ',num2str(R),' bps/Hz']);
     % disp(['Iteration:',num2str(t)]);

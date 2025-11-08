@@ -31,7 +31,7 @@ Monte = 1;
 gSE = zeros(length(SNRdB),7);
 for i = 1:Monte
     disp(i);
-    chann = load(num2str(prm.nSatellites)+"LEO_36LU_GU_7_5_54dBi/channMatrix_Monte_"+num2str(i)+".mat");%20LEO_36LU_35GU_7_5/
+    chann = load(num2str(prm.nSatellites)+"LEO_36LU_GU_7_5/channMatrix_Monte_"+num2str(i)+".mat");%20LEO_36LU_35GU_7_5/
     Hl = chann.Hll;
     Hg = chann.Hgg;
     Hlg = chann.Hlg;                                % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改

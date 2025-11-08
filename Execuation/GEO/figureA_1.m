@@ -13,7 +13,7 @@ Monte = 100;
 
 prm.nReflector = 7;                                   % 设置卫星发射天线数
 prm.nGroup = prm.nReflector;                          % 多播组数量，与天线（波束）数相同
-prm.nUserPerGroup = 10;                               % 每GEO多播组用户数量
+prm.nUserPerGroup = 5;                               % 每GEO多播组用户数量
 prm.nGEOUser = prm.nGroup*prm.nUserPerGroup;          % 总GEO用户数量
 
 prm.xifit = 1;                                        % DVB-S2X拟合系数
@@ -47,7 +47,7 @@ parfor i=1:Monte
     disp(i);
 
     %-----------------------------加载卫星多波束信道-------------------------------
-    chann = load("20LEO_36LU_GU_7_"+num2str(prm(i).nUserPerGroup)+"_54dBi/channMatrix_Monte_"+num2str(i)+".mat");
+    chann = load("20LEO_36LU_GU_7_"+num2str(prm(i).nUserPerGroup)+"/channMatrix_Monte_"+num2str(i)+".mat");
     Hg = chann.Hgg;                                     % 实际信道
     csi = Hg.*exp(1i*prm(i).geoPN*randn(size(Hg)));     % 探测到的有误差CSI
     

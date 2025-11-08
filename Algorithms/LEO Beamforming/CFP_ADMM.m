@@ -1,4 +1,4 @@
-function W = CFP_ADMM(prm,hl,hg)
+function W = CFP_ADMM(prm,hl,hg,NameValue)
 %CFP_ADMM - 采用集中式分式规划框架和ADMM算法实现分布式波束成形权值计算和干扰规避
 %   此 MATLAB 函数针对信道矩阵 H 和给定的系统参数配置 prm，返回数字预编码权值 W，主要
 %   解决满足QoS约束和功率约束的频谱效率最大化问题
@@ -16,6 +16,12 @@ function W = CFP_ADMM(prm,hl,hg)
 %
 %   See also DIFP_ADMM, DIFP_NOSIA, CFP_NOSIA, NCFP_ADMM, NCFP_NOSIA
 
+    arguments
+        prm struct
+        hl (:,:,:) double
+        hg (:,:,:) double
+        NameValue.loop {mustBeMember(NameValue.loop,["Threshold","MaxIteration"])} = "MaxIteration"
+    end
     % ========================参数提取和预处理===============================
     [Nt,Nlu,Nsat] = size(hl);                   % 提取天线数/卫星数/LEO用户数
     Ngu = size(hg,2);                           % 提取GEO用户数
@@ -24,6 +30,11 @@ function W = CFP_ADMM(prm,hl,hg)
     snrdb = prm.leosnr;                         % 提取LEO系统SNR
     tau = prm.leoPnVar;                         % 提取相位噪声方差
     siath = prm.siaTh;                          % 提取干扰规避阈值
+    if NameValue.loop == "Threshold"
+        maxIter = 35;
+    else
+        maxIter = prm.iterNumDiFP;
+    end
 
     % ========================初始化&预计算所需变量===========================
     rho = 0.1;                                  % ADMM惩罚参数
@@ -61,8 +72,8 @@ function W = CFP_ADMM(prm,hl,hg)
     R = sum(log2(1+gamma));                                                     % 根据全局信息计算频谱效率
     
     % ============================FP迭代更新================================
-    R0 = -0.5;                                      % 初始频谱效率（为了保证初始值与第一轮迭代的差大于阈值，将其设置为负数）
-    while (R-R0) > 0.5          
+    R0 = -0.5;        
+    for t = 1:maxIter       
         R0 = R;                                     % 更新上一次迭代的频谱效率R0
         Omega = [];
         alpha = [];
@@ -89,6 +100,9 @@ function W = CFP_ADMM(prm,hl,hg)
         gamma = (vecnorm(varphi).^2) ./ (sum(psi) -vecnorm(varphi).^2 + sigma2);    % 根据全局信息计算信干噪比
         Y = (sqrt(1+gamma)./(sum(psi) + sigma2)).*varphi;                           % 根据全局信息计算辅助变量Y
         R = sum(log2(1+gamma));                                                     % 根据全局信息计算频谱效率
+        if NameValue.loop == "Threshold" && (R-R0) < 0.7
+            break
+        end
     end
     disp(['CFP_ADMM: R = ',num2str(R),' bps/Hz']);
     % =====================================================================

@@ -22,6 +22,7 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg,NameValue)
         hg (:,:,:) double
         NameValue.IIRecoder logical = false
         NameValue.iCSIeval logical = false
+        NameValue.loop {mustBeMember(NameValue.loop,["Threshold","MaxIteration"])} = "MaxIteration"
         % NameValue.iCSI (:,:,:) double
     end
     % ============================参数提取==================================
@@ -35,6 +36,11 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg,NameValue)
     pn = prm.leoPN;                           % 提取相位噪声
     siath = prm.siaTh;                          % 提取干扰规避阈值
     IIRecoder = NameValue.IIRecoder;
+    if NameValue.loop == "Threshold"
+        maxIter = 35;
+    else
+        maxIter = prm.iterNumDiFP;
+    end
 
     % ========================初始化&预计算所需变量===========================
     omega = exp(-tau/2);
@@ -74,10 +80,9 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg,NameValue)
     obj = R;                                                        % 外层迭代记录变量
     
     % ============================FP迭代更新================================
-    R0 = -0.5;
-    while (R-R0) > 0.5
+    R0 = -0.5;        
+    for t = 1:maxIter
         R0 = R;                                                   % 更新上一次迭代的频谱效率R0
-    % for t = 1:prm.iterNumDiFP
         % ------------分布式更新局部变量-----------
         parfor c = 1:Nsat     
             hc = omega*hl(:,:,c);                                   % 提取卫星c信道的一阶统计信息
@@ -109,6 +114,9 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg,NameValue)
         Y = (sqrt(1+gamma)./(sum(psi) + sigma2)).*varphi;                           % 根据全局信息计算辅助变量Y
         R = sum(log2(1+gamma));                                                     % 根据全局信息计算频谱效率
         if NameValue.iCSIeval; obj = [obj,getLeoRate(iCSI,W,snrdb)]; end
+        if NameValue.loop == "Threshold" && (R-R0) < 0.7
+            break
+        end
     end
     disp(['DiFP_ADMM: R = ',num2str(R),' bps/Hz']);
     % disp(['Iteration:',num2str(t)]);

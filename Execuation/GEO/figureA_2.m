@@ -37,7 +37,7 @@ parfor t = 1:Monte
     disp(t);
 
     %-----------------------------加载卫星多波束信道-------------------------------
-    chann = load("20LEO_36LU_GU_7_"+num2str(prm(t).nUserPerGroup)+"_54dBi/channMatrix_Monte_"+num2str(t)+".mat");
+    chann = load("20LEO_36LU_GU_7_"+num2str(prm(t).nUserPerGroup)+"/channMatrix_Monte_"+num2str(t)+".mat");
     Hg = chann.Hgg;
 
     %-------------------------------波束成形算法----------------------------------

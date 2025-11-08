@@ -36,7 +36,7 @@ Monte = 1;
 lSE = zeros(length(SNRdB),6);
 for i = 1:Monte
     disp(i);
-    chann = load(num2str(prm.nSatellites)+"LEO_36LU_GU_7_5_54dBi/channMatrix_Monte_"+num2str(i)+".mat");
+    chann = load(num2str(prm.nSatellites)+"LEO_36LU_GU_7_5/channMatrix_Monte_"+num2str(i)+".mat");
     Hl = chann.Hll;
     Hg = chann.Hgg;
     Hlg = chann.Hlg;                                % 设置GEO用户数量并获取信道切片，注意上面的prm.nGEOUser要跟着修改
@@ -44,8 +44,8 @@ for i = 1:Monte
     
     Wg = NEPvLSE(prm,Hg);
     
-    Wl1 = DiFP_NoSIA(prm,Hl);
-    Wl2 = CFP_NoSIA(prm,Hl);
+    Wl1 = DiFP_NoSIA(prm,Hl,"loop","Threshold");
+    Wl2 = CFP_NoSIA(prm,Hl,"loop","Threshold");
     Wl3 = NCFP_NoSIA(prm,Hl);
     Wl4 = DiFP_ADMM(prm,Hl,Hlg);
     Wl5 = CFP_ADMM(prm,Hl,Hlg);
@@ -61,9 +61,9 @@ for i = 1:Monte
     
     lSE = lSE + [lSE1;lSE2;lSE3;lSE4;lSE5;lSE6].';
 end
-lSE = lSE/Monte;
+avelSE = lSE/Monte;
 save Results/autosave/figureC_1.mat;
-figC_1 = createfigure1(lSE);
+figC_1 = createfigure1(avelSE);
 savefig(figC_1,'Results/autosave/figureC_1.fig');
 
 function figure1 = createfigure1(YMatrix1)
