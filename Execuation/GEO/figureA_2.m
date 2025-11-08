@@ -1,69 +1,61 @@
+%% figureA_2.m 评估GEO算法收敛性能vs迭代次数
+% 点击运行，等待出图即可
+%
+% tip：这个脚本运行速度比figureA_1.m稍慢一点，但同样很快，稍等片刻即可完成
+
 clear all;
 clc;
 
-Monte = 64;
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%初始化参数%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-prm.lightSpeed = physconst('LightSpeed');             % 光速
-prm.satHeight = 3.5768e7;                             % 卫星轨道高度（km）
-prm.nGroup = 7;                                       % 多播组数量
-prm.nUser = 10;                                        % 每组用户数量
-prm.groupAngle = [90 88.23 88.23 88.23 88.23 88.23 88.23;0 0 60 120 180 240 300]; % 波束离轴角按卫星小区形状排布，见programming idea
-% 星地信道参数
-prm.bandWidth = 20e6;                                 % 设置带宽，默认为50MHz
-prm.carrierFrequency = 2e9;                           % 载波频率为2GHz，S波段
-prm.lambda = prm.lightSpeed/prm.carrierFrequency;     % 计算波长
-prm.phaseNoiseVar = 10*pi/180;                        % 信道相位噪声偏差为10°
-prm.rainFadingMean = -2.6;                            % 雨衰服从对数分布，均值为-2.6dB
-prm.rainFadingVar = 1.63;                             % 雨衰服对数分布方差为1.63dB
-prm.boltzmann = physconst("Boltzmann");               % 玻尔兹曼常数为1.38×10^-23 J/K
+Monte = 100;
 
-% 用户端接收机参数
-prm.noise = 1;                                        % 接收机归一化噪声系数
-prm.rxGT = 19;                                        % 接收机的G/T值（dB/K）
+prm.nReflector = 7;                                   % 设置卫星发射天线数
+prm.nGroup = prm.nReflector;                          % 多播组数量，与天线（波束）数相同
+prm.nUserPerGroup = 10;                               % 每GEO多播组用户数量
+prm.nGEOUser = prm.nGroup*prm.nUserPerGroup;          % 总GEO用户数量
 
-% 卫星发射机参数
-prm.nTxAntennas = prm.nGroup;                         % 设置卫星发射天线数与波束数相同
-prm.txGain = 54;                                      % 发射天线增益（dBi）
-prm.angle3db = 0.4011;                                % 卫星发射天线的3dB波束角
-prm.snr = 10;                                         % 信噪比
-prm.xifit = 1.473;                                    % DVB-S2X拟合系数
-prm.iternum = 15;
+prm.xifit = 1;                                    % DVB-S2X拟合系数
+prm.qosth = 4;                                        % QoS速率阈值
+prm.geoPt = 2;                                        % 功率上限
+prm.geosnr = 10;                                      % GEO系统信噪比
+prm.geoPnVar = (10*pi/180)^2;                         % GEO波束成形算法设定相位噪声为 15°
+prm.geoPN = 10*pi/180;                                % Hgg信道相位噪声为 15°
+prm.iterNumNEPv = 25;                                 % 算法外层迭代次数
 
-Iteration = 1:1:20;
+Iteration = 1:1:prm.iterNumNEPv;
 L = length(Iteration);
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %============================初始化记录变量=================================
-SE1 = zeros(L,Monte);
-SE2 = zeros(L,Monte);
-SE3 = zeros(L,Monte);
+RD1 = zeros(L,Monte);
+RD2 = zeros(L,Monte);
+RD3 = zeros(L,Monte);
+RD4 = zeros(L,Monte);
 %==========================================================================
 
 prm = repmat(prm,Monte,1);
+
 parfor t = 1:Monte
     disp(t);
-    user = cell(prm(t).nGroup,prm(t).nUser);                    % 用于存放用户参数的结构体数组
-    for i = 1:prm(t).nGroup                                  % 生成场景布局
-        for n = 1:prm(t).nUser
-            user{i,n}.elevationAngle = prm(t).groupAngle(1,i) + 0.05*rand; % 设置用户俯仰角
-            user{i,n}.azimuthAngle = prm(t).groupAngle(2,i) + 0.05*rand;   % 设置用户方位角
-        end
-    end
 
-    %------------------------------卫星多波束信道---------------------------------
-    H = generateMultiBeamChannel(prm(t),user);
-    
-    for s = 1:L
-        prm(t).iternum = Iteration(s);
-        %-------------------------------波束成形算法----------------------------------
-        W1 = NEPvLSE(prm(t),H,"none");
-        W2 = MGMBF(prm(t),H);
-        W3 = SDRHeuristic(prm(t),H);
-        W4 = CCP_ADMM(prm(t),H);
-        % --------------------------------性能评估------------------------------------
-        [~,~,SE1(s,t)] = getSumRate(prm(t),H,W1,prm(t).snr);
-        [~,~,SE2(s,t)] = getSumRate(prm(t),H,W2,prm(t).snr);
-        [~,~,SE3(s,t)] = getSumRate(prm(t),H,W3,prm(t).snr);
-        [~,~,SE4(s,t)] = getSumRate(prm(t),H,W4,prm(t).snr);
-    end
+    %-----------------------------加载卫星多波束信道-------------------------------
+    chann = load("20LEO_36LU_GU_7_"+num2str(prm(t).nUserPerGroup)+"_54dBi/channMatrix_Monte_"+num2str(t)+".mat");
+    Hg = chann.Hgg;
+
+    %-------------------------------波束成形算法----------------------------------
+    [W1,obj1] = NEPvLSE(prm(t),Hg);
+    [W2,obj2] = MGMBF(prm(t),Hg);
+    [W3,obj3] = SDRHeuristic(prm(t),Hg);
+    [W4,obj4] = CCP_ADMM(prm(t),Hg);
+    %--------------------------------性能评估------------------------------------
+    RD1(:,t) = obj1;
+    RD2(:,t) = obj2;
+    RD3(:,t) = obj3;
+    RD4(:,t) = obj4;
+
 end
+
+RD1 = sum(log(RD1),2)/Monte;
+RD2 = sum(log(RD2),2)/Monte;
+RD3 = sum(log(RD3),2)/Monte;
+RD4 = sum(log(RD4),2)/Monte;
+
+figure;semilogy(exp([RD1 RD2 RD3 RD4]));   % 指数后再取对数是为了让图呈现对数刻度

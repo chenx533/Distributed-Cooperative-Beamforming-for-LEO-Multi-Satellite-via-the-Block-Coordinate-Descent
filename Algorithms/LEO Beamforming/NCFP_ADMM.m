@@ -1,12 +1,12 @@
 function W = NCFP_ADMM(prm,hl,hg)
     % ========================参数提取和预处理===============================
-    Nt = prm.nTxRFchains;                           % 提取天线数
-    Nsat = prm.nSatellites;                         % 提取卫星数
-    Nlu = prm.nLEOUser;                             % 提取LEO用户数
+    [Nt,Nlu,Nsat] = size(hl);                   % 提取天线数/卫星数/LEO用户数
     Ngu = prm.nGEOUser;                             % 提取GEO用户数
-    sigma2 = (db2pow(prm.snr))^(-1);                % 提取噪声并转为线性记法
-    th = [(prm.siath/Nsat)*ones(Ngu,1);Nlu];                    % LEO对GEO干扰阈值上限为0.01，功率上限Pmax=Nlu
-    tau = prm.sigmaPhaseNoise2;                     % 提取相位噪声
+    snrdb = prm.leosnr;                         % 提取LEO系统SNR
+    th = [(prm.siaTh/Nsat)*ones(Ngu,1);Nlu];                    % LEO对GEO干扰阈值上限为0.01，功率上限Pmax=Nlu
+    tau = prm.leoPnVar;                     % 提取相位噪声
+
+    sigma2 = (db2pow(snrdb))^(-1);                % 提取噪声并转为线性记法
 
     % LEO-LEO信道预处理
     hres = reshape(hl,[Nt,1,Nlu,Nsat]);               % 重排LEO信道
@@ -24,7 +24,7 @@ function W = NCFP_ADMM(prm,hl,hg)
     W = rand(Nt,Nlu)+1i*rand(Nt,Nlu);                 % 初始化预编码矩阵W
     W = repmat(W/norm(W,"fro"),[1,1,Nsat]);                       % 对初始W进行功率缩放
 
-    for c = 1:Nsat
+    parfor c = 1:Nsat
         Wc = W(:,:,c);
         Hc = Hl(:,:,:,c);
         Sc = S(:,:,:,c);
@@ -40,7 +40,8 @@ function W = NCFP_ADMM(prm,hl,hg)
         Y = ((int+des+sigma2).^(-1)).'.*reshape(pagemtimes(Sc,Wcres),[Nt,Nlu]);
         R = sum(log2(1+gamma));
         R0 = -0.5;
-        while (R-R0) > 0.01
+        while (R-R0) > 0.5
+        % for t = 1:15
             R0 = R;
             Omega = kron(I,sum(reshape(vecnorm(Y).^2,[1,1,Nlu]).*Hc,3));
             alpha = vec(permute(reshape(gamma,[1,1,Nlu]).*(pagemtimes(permute(Y',[3,2,1]),Sc)),[3,2,1])');
@@ -60,6 +61,7 @@ function W = NCFP_ADMM(prm,hl,hg)
         W(:,:,c) = Wc;
     end
     % disp(['NCFP_ADMM: R = ',num2str(R),' bps/Hz']);
+    disp('NCFP_ADMM')
 end
 
 %% 通过ADMM方法求解多约束凸QCQP问题

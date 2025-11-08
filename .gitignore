@@ -3,3 +3,5 @@ Algorithms/LEO Beamforming/test1.m
 Algorithms/LEO Beamforming/test2.m
 *.asv
 QCQP/
+figureC_x.m
+figureA_x.m

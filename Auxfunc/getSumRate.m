@@ -8,7 +8,7 @@ for i=1:B
     temp = abs(W'*H(:,:,i)).^2;
     desire = temp(i,:);
     interf = sum(temp)-desire;
-    Rate(:,i) = log2(1 + desire./(prm.xifit*(interf+1/prm.snr))).';
+    Rate(:,i) = log2(1 + desire./(prm.xifit*(interf+1/prm.geosnr))).';
 end
 minSE = min(Rate);
 %SE = K*sum(minSE);
