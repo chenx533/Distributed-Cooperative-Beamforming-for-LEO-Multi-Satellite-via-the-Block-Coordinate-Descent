@@ -9,7 +9,7 @@
 clear all;
 clc;
 
-Monte = 1;
+Monte = 100;
 
 prm.nSatellites = 40;                                   % 卫星数量
 prm.leoPnVar = (0*pi/180)^2;                            % 算法设定的相位噪声方差
@@ -39,7 +39,7 @@ prm(5).leoPnVar = (0*pi/180)^2;                   % 相位噪声为0°
 
 
 C = parallel.pool.Constant(prm);
-for i = 1:Monte
+parfor i = 1:Monte
     disp(i);
     chann = load(foldername+"/channMatrix_Monte_"+num2str(i)+".mat");
     Hl = chann.Hll;

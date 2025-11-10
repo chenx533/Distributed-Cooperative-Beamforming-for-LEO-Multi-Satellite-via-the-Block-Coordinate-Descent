@@ -23,6 +23,7 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg,NameValue)
         NameValue.IIRecoder logical = false
         NameValue.iCSIeval logical = false
         NameValue.loop {mustBeMember(NameValue.loop,["Threshold","MaxIteration"])} = "MaxIteration"
+        NameValue.thEnlarge double = 1
         % NameValue.iCSI (:,:,:) double
     end
     % ============================参数提取==================================
@@ -34,7 +35,7 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg,NameValue)
     varrho = prm.HlgErrVar;                     % 提取Hlg的误差水平
     tau = prm.leoPnVar;                         % 提取相位噪声方差
     pn = prm.leoPN;                           % 提取相位噪声
-    siath = prm.siaTh;                          % 提取干扰规避阈值
+    siath = prm.siaTh*NameValue.thEnlarge;                          % 提取干扰规避阈值
     IIRecoder = NameValue.IIRecoder;
     if NameValue.loop == "Threshold"
         maxIter = 35;
@@ -93,10 +94,9 @@ function [W,obj] = DiFP_ADMM(prm,hl,hg,NameValue)
 
             % 通过ADMM方法求解多约束凸QCQP问题
             [wc,obj_] = ADMM(Omega,alpha,hg(:,:,c),varrho,th);      % 卫星c的预编码器（向量形式）
-            if IIRecoder && t == 5 && c == 1
-                disp(obj_);
+            if IIRecoder && t == 2 && c == 1
                 s = struct("obj_",obj_);
-                save("Results/temp.mat","-fromstruct",s);
+                save("Results/temp_t_2.mat","-fromstruct",s);
             end
             W(:,:,c) = reshape(wc,[Nt,Nlu]);                        % 向量形式转换为矩阵形式
 

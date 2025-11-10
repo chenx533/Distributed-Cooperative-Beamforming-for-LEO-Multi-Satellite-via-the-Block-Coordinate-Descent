@@ -1,7 +1,7 @@
 clear all;
 clc;
 
-Monte = 1;
+Monte = 100;
 
 prm.nSatellites = 20;                                    % 卫星数量
 prm.nLEOUser = 36;                                      % LEO用户数量
@@ -18,7 +18,7 @@ prm.nReflector = 7;                                     % GEO天线数量
 prm.nGroup = prm.nReflector;                            % GEO多播组数量
 prm.nUserPerGroup = 5;                                  % 每GEO多播组用户数量
 prm.nGEOUser = prm.nGroup*prm.nUserPerGroup;            % GEO用户数量
-prm.xifit = 1;                                      % GEO多播组MODCOD系数
+prm.xifit = 1;                                          % GEO多播组MODCOD系数
 prm.qosth = 4;                                          % QoS速率阈值
 prm.geoPt = 1;                                          % 功率上限
 prm.geosnr = 10;                                        % GEO系统信噪比
@@ -35,22 +35,22 @@ th = [0.05,0.1,0.15];
 prm = repmat(prm,3);
 for i = 1:length(th) prm(i).siaTh = th(i); end
 
-for t = 1:Monte
+parfor t = 1:Monte
 
     chann = load("20LEO_36LU_GU_7_5/channMatrix_Monte_"+num2str(t)+".mat"); % 加载信道
     Hl = chann.Hll;
     Hlg = chann.Hlg;
 
     % 低SIA阈值
-    Wl1 = DiFP_ADMM(prm(1),Hl,Hlg);
+    Wl1 = DiFP_ADMM(prm(1),Hl,Hlg,'thEnlarge',1.5);
     lgint1(:,:,t) = reshape(sum(vecnorm(pagemtimes(pagectranspose(Hlg),Wl1),2,2).^2,3),[prm(1).nUserPerGroup,prm(1).nGroup]);
 
     % 中SIA阈值
-    Wl2 = DiFP_ADMM(prm(2),Hl,Hlg);
+    Wl2 = DiFP_ADMM(prm(2),Hl,Hlg,'thEnlarge',1.5);
     lgint2(:,:,t) = reshape(sum(vecnorm(pagemtimes(pagectranspose(Hlg),Wl2),2,2).^2,3),[prm(2).nUserPerGroup,prm(2).nGroup]);
 
     % 高SIA阈值
-    Wl3 = DiFP_ADMM(prm(3),Hl,Hlg);
+    Wl3 = DiFP_ADMM(prm(3),Hl,Hlg,'thEnlarge',1.5);
     lgint3(:,:,t) = reshape(sum(vecnorm(pagemtimes(pagectranspose(Hlg),Wl3),2,2).^2,3),[prm(1).nUserPerGroup,prm(3).nGroup]);
     % maxInt(:,i) = max(lgint);
     % aveInt(:,i) = mean(lgint);

@@ -16,7 +16,7 @@ prm.nGroup = prm.nReflector;                          % 多播组数量，与天
 prm.nUserPerGroup = 5;                               % 每GEO多播组用户数量
 prm.nGEOUser = prm.nGroup*prm.nUserPerGroup;          % 总GEO用户数量
 
-prm.xifit = 1;                                        % DVB-S2X拟合系数
+prm.xifit = 1.473;                                        % DVB-S2X拟合系数
 prm.qosth = 4;                                        % QoS速率阈值
 prm.geoPt = 2;                                        % 功率上限
 prm.geosnr = 10;                                      % GEO系统信噪比

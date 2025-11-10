@@ -8,18 +8,19 @@
 clear all;
 clc;
 
-Monte = 1;
+Monte = 100;
 
 prm.leoPnVar = (0*pi/180)^2;                   % 算法设定的相位噪声为15°
 prm.leoPN = 0;
 prm.leosnr = 10;                                           % 信噪比 (SNR)
 prm.nTxRFchains = 37;                                   % 设置卫星发射机射频链路数，与用户数相同
-prm.iterNumDiFP = 16;
+prm.iterNumDiFP = 2;
 
 Usernumlist = 15:15:120;                                % 仿真用户数从15到120
 L = length(Usernumlist);
-time_DiFP = zeros(L,5,length(Monte));
-time_CFP = zeros(L,5,length(Monte));
+S = length([5 20 40 90 256]);
+time_DiFP = zeros(L,S,length(Monte));
+time_CFP = zeros(L,S,length(Monte));
 
 ind = cell(L,1);
 for u = 1:L
@@ -32,8 +33,8 @@ parallel.pool.Constant(ind);
 for i = 1:Monte
     disp(i);
 
-    ditime = zeros(length(Usernumlist),5);
-    ctime = zeros(length(Usernumlist),5);
+    ditime = zeros(length(Usernumlist),S);
+    ctime = zeros(length(Usernumlist),S);
     % 5星簇
     chan = load("5LEO_120LU_GU_7_5/channMatrix_Monte_"+num2str(i)+".mat","Hll");
     disp("进程"+ num2str(i)+": 5星导入完成")
@@ -87,5 +88,5 @@ ave_time_DiFP = sum(time_DiFP,3)/Monte;
 ave_time_CFP = sum(time_CFP,3)/Monte;
 save Results/autosave/figureB_3.mat;
 
-bar3(ave_time_DiFP);
-bar3(ave_time_CFP);
+figure;bar3(ave_time_DiFP);
+figure;bar3(ave_time_CFP);

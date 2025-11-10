@@ -27,9 +27,9 @@ prm.iterNumNEPv = 15;                                 % 算法外层迭代次数
 SNRdB = 0:2:20;
 
 %% 绘制GEO系统速率随SNR的变化
-Monte = 1;
+Monte = 100;
 gSE = zeros(length(SNRdB),7);
-for i = 1:Monte
+parfor i = 1:Monte
     disp(i);
     chann = load(num2str(prm.nSatellites)+"LEO_36LU_GU_7_5/channMatrix_Monte_"+num2str(i)+".mat");%20LEO_36LU_35GU_7_5/
     Hl = chann.Hll;

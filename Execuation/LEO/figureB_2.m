@@ -8,7 +8,7 @@
 clear all;
 clc;
 
-Monte = 1;
+Monte = 100;
 
 prm.leoPnVar = (0*pi/180)^2;                   % 算法设定的相位噪声为15°
 prm.leoPN = 0;
@@ -28,7 +28,7 @@ end
 parallel.pool.Constant(prm);
 parallel.pool.Constant(ind);
 
-for i = 1:Monte
+parfor i = 1:Monte
     disp(i);
 
     rate = zeros(length(Usernumlist),5);

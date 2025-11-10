@@ -1,8 +1,8 @@
 clear all;
 clc;
 
-Monte = 1;
-th = 0.01:0.02:0.15;%th = 0.05:0.05:0.5;
+Monte = 100;
+th = 0.01:0.02:0.25;%th = 0.05:0.05:0.5;
 lSE = zeros(length(th),3,Monte);
 gSE = zeros(length(th),3,Monte);
 
@@ -32,12 +32,15 @@ prm.geoPnVar = (15*pi/180)^2;                         % GEO波束成形算法设
 prm.geoPN = 15*pi/180;                                % Hgg信道相位噪声为 15°
 prm.iterNumNEPv = 15;                                 % 算法外层迭代次数
 
+lgint = zeros(prm.nGEOUser,3,Monte);
+
 prm = repmat(prm,length(th),1);
 for i=1:length(th)
     prm(i).siaTh = th(i);
 end
 
-for i = 1:Monte    
+
+parfor i = 1:Monte    
     disp(i);
     chann = load("20LEO_36LU_GU_7_5/channMatrix_Monte_"+num2str(i)+".mat");
     Hl = chann.Hll;
@@ -54,7 +57,7 @@ for i = 1:Monte
     gse = zeros(length(th),3);
     for t = 1:length(th)
         % disp(t);
-        Wl1 = DiFP_ADMM(prm(t),Hl,Hlg);
+        Wl1 = DiFP_ADMM(prm(t),Hl,Hlg,'thEnlarge',1.5);
         Wl2 = CFP_ADMM(prm(t),Hl,Hlg);
         Wl3 = NCFP_ADMM(prm(t),Hl,Hlg);
         
@@ -76,6 +79,7 @@ for i = 1:Monte
     end
     lSE(:,:,i) = lse;
     gSE(:,:,i) = gse;
+    lgint(:,:,i) = [vec(lgint1) vec(lgint2) vec(lgint3)];
 end
 avelSE = sum(lSE,3)/Monte;
 avegSE = sum(gSE,3)/Monte;
